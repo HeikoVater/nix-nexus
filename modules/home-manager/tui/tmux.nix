@@ -160,8 +160,10 @@ in
           # ─── Git Worktree windows ─────────────────────────────────
 
           # Create/open git worktree in new tab (mainMod+W)
+          # - New branches are always created from develop
           # - Uses fzf for existing branches plus free-text entry
-          # - Worktree path: <repo>/.worktrees/<branch>
+          # - Worktree path: <main repo>/.worktrees/<branch>, even when
+          #   invoked from inside another worktree
           # - Reuses the existing tab when that worktree is already open
           # - Runs in a popup because the picker is interactive
           bind -n ${mainMod}-W display-popup \

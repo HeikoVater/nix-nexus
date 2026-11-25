@@ -1,4 +1,8 @@
-{ pkgs, tmuxCodingAgent }:
+{
+  pkgs,
+  tmuxCodingAgent,
+  baseBranch ? "develop",
+}:
 
 pkgs.writeShellApplication {
   name = "tmux-git-worktrees";
@@ -14,13 +18,21 @@ pkgs.writeShellApplication {
     set -euo pipefail
 
     cwd="''${1:-$PWD}"
-    repo_root=$(git -C "$cwd" rev-parse --show-toplevel 2>/dev/null) || {
+    base_branch=${pkgs.lib.escapeShellArg baseBranch}
+
+    # Toplevel of whatever checkout we were invoked from (may be a linked worktree)
+    current_root=$(git -C "$cwd" rev-parse --show-toplevel 2>/dev/null) || {
         tmux display-message "Not inside a Git repository"
         exit 0
     }
 
+    # Main worktree is always listed first; anchor .worktrees/ there so that
+    # invoking from inside a linked worktree never nests .worktrees/ dirs.
+    repo_root=$(git -C "$current_root" worktree list --porcelain | sed -n '1s/^worktree //p')
+    [ -n "$repo_root" ] || repo_root="$current_root"
+
     current_window=$(tmux display-message -p '#{window_id}')
-    tmux set-option -w -q -t "$current_window" @worktree_root "$repo_root"
+    tmux set-option -w -q -t "$current_window" @worktree_root "$current_root"
 
     repo_name=$(basename "$repo_root")
     tmux_coding_agent_bin="${tmuxCodingAgent}/bin/tmux-coding-agent"
@@ -124,7 +136,17 @@ pkgs.writeShellApplication {
     if git -C "$repo_root" show-ref --verify --quiet "refs/heads/$branch"; then
         git -C "$repo_root" worktree add "$target_path" "$branch"
     else
-        git -C "$repo_root" worktree add -b "$branch" "$target_path"
+        # New branches always start from the base branch, never from the
+        # HEAD of whichever worktree the picker was opened in.
+        if git -C "$repo_root" show-ref --verify --quiet "refs/heads/$base_branch"; then
+            base_ref="$base_branch"
+        elif git -C "$repo_root" show-ref --verify --quiet "refs/remotes/origin/$base_branch"; then
+            base_ref="origin/$base_branch"
+        else
+            tmux display-message "No '$base_branch' branch in $repo_name; worktree not created"
+            exit 1
+        fi
+        git -C "$repo_root" worktree add --no-track -b "$branch" "$target_path" "$base_ref"
     fi || {
         tmux display-message "worktree add failed: $repo_name:$branch"
         exit 1
