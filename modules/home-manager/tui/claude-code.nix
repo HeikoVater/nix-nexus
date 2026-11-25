@@ -21,6 +21,7 @@ in
       settings = {
         model = lib.mkDefault "opus";
         effortLevel = lib.mkDefault "xhigh";
+        modelSettings."claude-opus-5-5".effortLevel = lib.mkDefault "xhigh";
 
         # Ring the terminal bell when Claude needs input or finishes, so tmux
         # flags and highlights the window's tab (window-status-bell-style).

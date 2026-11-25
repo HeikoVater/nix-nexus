@@ -66,6 +66,12 @@
     let
       lib = nixpkgs.lib;
       system = "x86_64-linux";
+
+      forAllSystems = lib.genAttrs [
+        "x86_64-linux"
+        "aarch64-linux"
+      ];
+
       mkPkgs =
         allowUnfree:
         import nixpkgs {
@@ -73,7 +79,6 @@
           config.allowUnfree = allowUnfree;
         };
 
-      pkgs = mkPkgs false;
       pkgs-unstable = import nixpkgs-unstable {
         inherit system;
         config = {
@@ -172,20 +177,24 @@
         };
     in
     {
-      formatter.${system} = pkgs.nixfmt-tree;
+      formatter = forAllSystems (system: nixpkgs.legacyPackages.${system}.nixfmt-tree);
 
-      checks.${system}.pre-commit-check = git-hooks.lib.${system}.run {
-        src = self;
-        hooks = {
-          nixfmt-rfc-style.enable = true;
-          check-merge-conflicts.enable = true;
-          detect-private-keys.enable = true;
+      checks = forAllSystems (system: {
+        pre-commit-check = git-hooks.lib.${system}.run {
+          src = self;
+          hooks = {
+            nixfmt-rfc-style.enable = true;
+            check-merge-conflicts.enable = true;
+            detect-private-keys.enable = true;
+          };
         };
-      };
+      });
 
-      devShells.${system}.default = pkgs.mkShell {
-        inherit (self.checks.${system}.pre-commit-check) shellHook;
-      };
+      devShells = forAllSystems (system: {
+        default = nixpkgs.legacyPackages.${system}.mkShell {
+          inherit (self.checks.${system}.pre-commit-check) shellHook;
+        };
+      });
 
       nixosConfigurations = {
         mu =

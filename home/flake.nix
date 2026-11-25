@@ -30,32 +30,36 @@
       nvf,
       ...
     }:
-    let
-      system = "x86_64-linux";
-      pkgs = import nixpkgs {
-        inherit system;
-        config.allowUnfree = false;
-      };
-      pkgs-unstable = import nixpkgs-unstable {
-        inherit system;
-        config = {
-          allowUnfree = false;
-          allowUnfreePredicate = pkg: nixpkgs.lib.getName pkg == "claude-code";
-        };
-      };
-    in
     {
-      homeConfigurations.heikov = home-manager.lib.homeManagerConfiguration {
-        inherit pkgs;
-        modules = [
-          nvf.homeManagerModules.default
-          stylix.homeModules.stylix
-          ./heikov/headless.nix
-        ];
-        extraSpecialArgs = {
-          inherit pkgs-unstable;
-          homeModules = ../modules/home-manager;
-        };
-      };
+      # One configuration per platform, named after the Nix system string.
+      # ./switch.sh picks the one matching the current machine.
+      homeConfigurations = nixpkgs.lib.genAttrs [ "x86_64-linux" "aarch64-linux" ] (
+        system:
+        let
+          pkgs = import nixpkgs {
+            inherit system;
+            config.allowUnfree = false;
+          };
+          pkgs-unstable = import nixpkgs-unstable {
+            inherit system;
+            config = {
+              allowUnfree = false;
+              allowUnfreePredicate = pkg: nixpkgs.lib.getName pkg == "claude-code";
+            };
+          };
+        in
+        home-manager.lib.homeManagerConfiguration {
+          inherit pkgs;
+          modules = [
+            nvf.homeManagerModules.default
+            stylix.homeModules.stylix
+            ./heikov/headless.nix
+          ];
+          extraSpecialArgs = {
+            inherit pkgs-unstable;
+            homeModules = ../modules/home-manager;
+          };
+        }
+      );
     };
 }
