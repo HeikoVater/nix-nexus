@@ -107,7 +107,8 @@ pkgs.writeShellApplication {
     fi
 
     existing_window=$(
-        tmux list-windows -F '#{window_id}\t#{@worktree_root}' \
+        # tmux prints "\t" in a format literally; $'...' passes a real tab.
+        tmux list-windows -F $'#{window_id}\t#{@worktree_root}' \
             | while IFS="$(printf '\t')" read -r window_id window_root; do
                 if [ "$window_root" = "$target_path" ]; then
                     printf '%s\n' "$window_id"

@@ -8,6 +8,9 @@
 let
   cfg = config.user.tui.lazygit;
   codingAgent = config.user.tui.codingAgent;
+  # A small model at low effort writes a one-line subject as well as the
+  # session default and is much cheaper, like smallModel in opencode.nix.
+  claudeCommitSubjectModel = "haiku";
   claudeCommitSubjectPrompt = ''
     The staged diff and its summary are provided on standard input.
 
@@ -23,26 +26,58 @@ let
   '';
   commitSubjectCommand = pkgs.writeShellApplication {
     name = "coding-agent-commit-subject";
-    text =
+    runtimeInputs = with pkgs; [
+      coreutils
+      git
+      jq
+    ];
+    text = ''
+      # With nothing staged the agent describes unstaged changes it finds in
+      # git status instead, so return no suggestion.
+      if git diff --cached --quiet; then
+        exit 0
+      fi
+
+      suggest() {
+    ''
+    + (
       if codingAgent == "opencode" then
         ''
-          ${config.programs.opencode.package}/bin/opencode run --command commit-subject --format json 2>/dev/null \
-            | ${pkgs.jq}/bin/jq -Rr 'fromjson? | select(.type == "text" and .part.metadata.openai.phase == "final_answer") | .part.text'
+          timeout 30 ${config.programs.opencode.package}/bin/opencode run --command commit-subject --format json 2>/dev/null \
+            | jq -Rr 'fromjson? | select(.type == "text" and .part.metadata.openai.phase == "final_answer") | .part.text'
         ''
       else
+        # This runs non-interactively in whatever repo lazygit has open, where
+        # Claude Code skips the trust dialog. Load only user settings, so the
+        # repo's hooks, env and apiKeyHelper don't run, and start no MCP
+        # servers.
         ''
           {
             printf 'Staged diff stat:\n'
-            ${pkgs.git}/bin/git diff --cached --stat
+            git diff --cached --stat
             printf '\nStaged diff:\n'
-            ${pkgs.git}/bin/git diff --cached
-          } | ${config.programs.claude-code.finalPackage}/bin/claude \
+            git diff --cached
+          } | timeout 30 ${config.programs.claude-code.finalPackage}/bin/claude \
             --print \
             --output-format text \
+            --model ${claudeCommitSubjectModel} \
+            --effort low \
             --tools "" \
             --no-session-persistence \
+            --setting-sources user \
+            --strict-mcp-config \
             ${lib.escapeShellArg claudeCommitSubjectPrompt} 2>/dev/null
-        '';
+        ''
+    )
+    + ''
+      }
+
+      # On failure or timeout print nothing rather than the agent's error
+      # text, so lazygit opens an empty prompt to type the subject by hand.
+      if subject=$(suggest); then
+        printf '%s\n' "$subject"
+      fi
+    '';
   };
 in
 {

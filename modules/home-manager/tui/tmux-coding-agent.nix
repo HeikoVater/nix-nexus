@@ -1,4 +1,8 @@
-{ agentCommand, pkgs }:
+{
+  agentCommand,
+  popupCommand ? agentCommand,
+  pkgs,
+}:
 
 pkgs.writeShellApplication {
   name = "tmux-coding-agent";
@@ -13,21 +17,17 @@ pkgs.writeShellApplication {
     cwd="''${2:-$PWD}"
     target_window="''${3:-$(tmux display-message -p '#{window_id}')}"
     agent_command=${pkgs.lib.escapeShellArg agentCommand}
+    popup_command=${pkgs.lib.escapeShellArg popupCommand}
     root=$(git -C "$cwd" rev-parse --show-toplevel 2>/dev/null || printf '%s\n' "$cwd")
 
     tmux set-option -w -q -t "$target_window" @worktree_root "$root"
 
     case "$mode" in
         popup)
-            tmux display-popup -E -w 90% -h 90% -d "$root" "$agent_command"
+            tmux display-popup -E -w 90% -h 90% -d "$root" "$popup_command"
             ;;
         sidebar)
-            panes=$(tmux list-panes -t "$target_window" -F '#{pane_id}\t#{pane_title}' \
-                | while IFS="$(printf '\t')" read -r pane_id pane_title; do
-                    if [ "$pane_title" = "coding-agent-sidebar" ]; then
-                        printf '%s\n' "$pane_id"
-                    fi
-                done)
+            panes=$(tmux list-panes -t "$target_window" -f '#{@coding_agent_sidebar}' -F '#{pane_id}')
 
             if [ -n "$panes" ]; then
                 printf '%s\n' "$panes" | while IFS= read -r pane_id; do
@@ -36,7 +36,9 @@ pkgs.writeShellApplication {
             else
                 tmux select-window -t "$target_window"
                 new_pane=$(tmux split-window -h -p 35 -t "$target_window" -c "$root" -P -F '#{pane_id}' "$agent_command")
-                tmux select-pane -t "$new_pane" -T coding-agent-sidebar
+                # Mark the pane with a pane option, not its title: the agent
+                # sets the terminal title, which overwrites the pane title.
+                tmux set-option -p -t "$new_pane" @coding_agent_sidebar 1
             fi
             ;;
         *)

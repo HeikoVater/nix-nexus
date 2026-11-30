@@ -13,9 +13,17 @@ let
       "${config.programs.opencode.package}/bin/opencode"
     else
       "${config.programs.claude-code.finalPackage}/bin/claude";
+  # The popup is for one-off commands, so Claude saves no transcript or
+  # prompt history there. OpenCode has no such switch.
+  codingAgentPopupCommand =
+    if codingAgent == "opencode" then
+      codingAgentCommand
+    else
+      "${pkgs.coreutils}/bin/env CLAUDE_CODE_SKIP_PROMPT_HISTORY=1 ${codingAgentCommand}";
   tmuxCodingAgent = import ./tmux-coding-agent.nix {
     inherit pkgs;
     agentCommand = codingAgentCommand;
+    popupCommand = codingAgentPopupCommand;
   };
   tmuxGitWorktrees = import ./tmux-git-worktrees.nix {
     inherit pkgs tmuxCodingAgent;
