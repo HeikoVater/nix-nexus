@@ -27,6 +27,13 @@ in
         # flags and highlights the window's tab (window-status-bell-style).
         preferredNotifChannel = lib.mkDefault "terminal_bell";
       };
+
+      # Every subdirectory of ./skills becomes ~/.claude/skills/<name>.
+      # Files are linked individually, so Claude Code's own entries there
+      # (e.g. org-synced skills) stay writable.
+      skills = lib.mapAttrs (name: _: ./skills + "/${name}") (
+        lib.filterAttrs (_: type: type == "directory") (builtins.readDir ./skills)
+      );
     };
   };
 }

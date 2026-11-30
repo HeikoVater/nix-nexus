@@ -1,6 +1,6 @@
 {
   imports = [
-    ./claude-code.nix
+    ./claude-code
     ./coding-agent.nix
     ./lazygit.nix
     ./packages.nix
