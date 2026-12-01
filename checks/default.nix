@@ -82,12 +82,36 @@ let
   snapshot = import ./snapshot.nix { inherit lib; };
   pretty = lib.generators.toPretty { multiline = true; };
 
-  # name -> snapshot of every real configuration (templates are excluded).
+  # The repo's own options (name -> type), i.e. the keys hosts and users set.
+  # Every module is imported on every host, so one host shows them all.
+  optionSurface =
+    let
+      nixos = self.nixosConfigurations.mu.options;
+      home = standaloneHomes.x86_64-linux.options;
+      describe =
+        options:
+        lib.listToAttrs (
+          map (opt: lib.nameValuePair opt.name opt.type) (lib.optionAttrSetToDocList options)
+        );
+    in
+    describe {
+      inherit (nixos) host homelab workstation;
+      services = {
+        inherit (nixos.services) comfyui;
+      };
+    }
+    // describe { inherit (home) user; };
+
+  # name -> snapshot of every real configuration (templates are excluded),
+  # plus the option surface.
   snapshots =
     lib.mapAttrs (_: host: snapshot.host host.config) self.nixosConfigurations
     // lib.mapAttrs' (
       system: home: lib.nameValuePair "home-${system}" (snapshot.home home.config)
-    ) standaloneHomes;
+    ) standaloneHomes
+    // {
+      options = optionSurface;
+    };
 
   snapshotFile = name: ./snapshots + "/${name}.nix";
   hasSnapshot = name: builtins.pathExists (snapshotFile name);
