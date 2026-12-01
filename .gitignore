@@ -13,3 +13,6 @@ result-*
 
 # Ignore local migration and inspection artifacts
 /tmp/
+
+# scratch
+scratch/
