@@ -35,8 +35,9 @@ export default [
           "TSEnumDeclaration",
         ],
       }],
-      "jsdoc/require-param": ["error", { contexts: functions }],
-      "jsdoc/check-param-names": "error",
+      // A destructured parameter is documented as a whole (`root0`), not per member.
+      "jsdoc/require-param": ["error", { contexts: functions, checkDestructured: false }],
+      "jsdoc/check-param-names": ["error", { checkDestructured: false }],
       "jsdoc/require-returns": ["error", { contexts: functions }],
       "jsdoc/require-throws": "error",
       "jsdoc/require-throws-type": "off",

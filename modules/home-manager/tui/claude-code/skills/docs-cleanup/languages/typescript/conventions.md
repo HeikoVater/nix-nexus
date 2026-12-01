@@ -75,6 +75,8 @@ node -e 'const c={};for(const f of require("./scratch/eslint-docs/report.json"))
 - Components are recognized by their PascalCase name, so `@param` and `@returns` aren't checked for PascalCase functions. A PascalCase function that isn't a component needs them by hand.
 - `jsdoc/require-description-complete-sentence` flags a summary that starts with code or a lowercase word. Rephrase it to start with a capital letter.
 - TSDoc tags that JSDoc doesn't know (`@remarks`, `@privateRemarks`, `@defaultValue`, `@typeParam`, `@packageDocumentation`) are declared in the config.
+- A destructured parameter, such as `([start, end]: number[])`, is documented as a whole under the name `eslint-plugin-jsdoc` gives it (`@param root0 - …`). The config turns off `checkDestructured`, which would demand a `@param` per member (`root0."0"` for an array).
+- `jsdoc/require-returns` counts `return f()` as returning a value even in an `async` function that resolves to `void`, so such a function needs an `@returns` saying when it resolves.
 
 ## Docs-only check
 
