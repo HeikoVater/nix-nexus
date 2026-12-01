@@ -1,5 +1,6 @@
 {
   imports = [
+    ./homelab.nix
     ./caddy.nix
     ./postgresql.nix
     ./pihole.nix
