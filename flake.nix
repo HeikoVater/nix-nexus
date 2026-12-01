@@ -114,7 +114,7 @@
         nixpkgs.lib.nixosSystem {
           inherit system;
           specialArgs = {
-            inherit inputs hostname;
+            inherit inputs hostname pkgs-unstable;
           };
           modules = [
             home-manager.nixosModules.home-manager

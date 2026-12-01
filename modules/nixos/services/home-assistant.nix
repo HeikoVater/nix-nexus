@@ -1,15 +1,14 @@
 {
   config,
-  inputs,
   lib,
   pkgs,
+  pkgs-unstable,
   ...
 }:
 
 let
   cfg = config.homelab.home-assistant;
   configDir = config.services.home-assistant.configDir;
-  unstable = inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system};
   defaultSettings = {
     default_config = { };
     automation = "!include automations.yaml";
@@ -134,8 +133,8 @@ in
 
     package = lib.mkOption {
       type = lib.types.package;
-      default = unstable.home-assistant;
-      defaultText = lib.literalExpression "inputs.nixpkgs-unstable.legacyPackages.<system>.home-assistant";
+      default = pkgs-unstable.home-assistant;
+      defaultText = lib.literalExpression "pkgs-unstable.home-assistant";
       description = "Home Assistant package to run.";
     };
 

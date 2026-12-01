@@ -3,6 +3,7 @@
   lib,
   inputs,
   pkgs,
+  pkgs-unstable,
   utils,
   ...
 }:
@@ -134,7 +135,7 @@ let
       ];
     };
 
-  recyclarr = inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system}.recyclarr;
+  recyclarr = pkgs-unstable.recyclarr;
   recyclarrPackage = pkgs.writeShellApplication {
     name = "recyclarr";
     text = ''

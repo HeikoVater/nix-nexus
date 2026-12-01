@@ -1,14 +1,13 @@
 {
   config,
-  inputs,
   lib,
   pkgs,
+  pkgs-unstable,
   ...
 }:
 
 let
   cfg = config.homelab.zigbee2mqtt;
-  unstable = inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system};
   dataDir = config.services.zigbee2mqtt.dataDir;
   mqttSecretFile = "/run/zigbee2mqtt/secret.yaml";
   mqttSecretLink = "${dataDir}/secret.yaml";
@@ -47,8 +46,8 @@ in
 
     package = lib.mkOption {
       type = lib.types.package;
-      default = unstable.zigbee2mqtt;
-      defaultText = lib.literalExpression "inputs.nixpkgs-unstable.legacyPackages.<system>.zigbee2mqtt";
+      default = pkgs-unstable.zigbee2mqtt;
+      defaultText = lib.literalExpression "pkgs-unstable.zigbee2mqtt";
       description = "Zigbee2MQTT package to run.";
     };
 

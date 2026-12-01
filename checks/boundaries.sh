@@ -32,10 +32,10 @@ rule "modules/ must not reference hosts/, home/ or secrets/ (modules stay host-a
   '' \
   modules
 
-# Allowlist: removed in refactor step 9 (modules) and step 22 (home/flake.nix).
+# Allowlist: removed in refactor step 22 (home/flake.nix).
 rule "only flake.nix may use nixpkgs-unstable directly; modules use the pkgs-unstable argument" \
   'nixpkgs-unstable' \
-  'modules/nixos/services/home-assistant\.nix|modules/nixos/services/zigbee2mqtt\.nix|modules/nixos/services/nixarr\.nix|home/flake\.nix' \
+  'home/flake\.nix' \
   modules hosts home
 
 # Allowlist: removed in refactor step 20 (home/<user>/account.nix).
