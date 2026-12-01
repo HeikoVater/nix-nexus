@@ -12,7 +12,7 @@
     ./nixarr.nix
     ./backups.nix
     ./coolercontrol.nix
-    ./homepage-dashboard.nix
+    ./homepage-dashboard
     ./comfyui.nix
   ];
 }
