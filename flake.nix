@@ -134,6 +134,16 @@
           ++ lib.optional withDisko disko.nixosModules.disko;
         };
 
+      # Standalone Home Manager configuration for one profile, wired like the
+      # hosts' Home Manager (used by checks for the example profiles).
+      mkHome =
+        profile:
+        home-manager.lib.homeManagerConfiguration {
+          pkgs = mkPkgs false;
+          extraSpecialArgs = homeManagerExtraSpecialArgs;
+          modules = homeManagerSharedModules ++ [ profile ];
+        };
+
       mkNixdHomeOptions =
         {
           hostname,
@@ -179,16 +189,31 @@
     {
       formatter = forAllSystems (system: nixpkgs.legacyPackages.${system}.nixfmt-tree);
 
-      checks = forAllSystems (system: {
-        pre-commit-check = git-hooks.lib.${system}.run {
-          src = self;
-          hooks = {
-            nixfmt-rfc-style.enable = true;
-            check-merge-conflicts.enable = true;
-            detect-private-keys.enable = true;
+      checks = forAllSystems (
+        system:
+        {
+          pre-commit-check = git-hooks.lib.${system}.run {
+            src = self;
+            hooks = {
+              nixfmt-rfc-style.enable = true;
+              check-merge-conflicts.enable = true;
+              detect-private-keys.enable = true;
+            };
           };
-        };
-      });
+        }
+        // lib.optionalAttrs (system == "x86_64-linux") (
+          import ./checks {
+            inherit
+              lib
+              inputs
+              self
+              mkHost
+              mkHome
+              ;
+            pkgs = nixpkgs.legacyPackages.${system};
+          }
+        )
+      );
 
       devShells = forAllSystems (system: {
         default = nixpkgs.legacyPackages.${system}.mkShell {
