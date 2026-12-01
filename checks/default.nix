@@ -163,4 +163,10 @@ in
             exit 1
           ''
       );
+
+  # Grep-based module boundary rules; see checks/boundaries.sh.
+  boundaries = pkgs.runCommand "boundaries" { } ''
+    bash ${./boundaries.sh} ${self}
+    touch $out
+  '';
 }
