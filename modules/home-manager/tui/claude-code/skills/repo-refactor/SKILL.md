@@ -32,6 +32,7 @@ Write `scratch/refactor/current.md`. Measure instead of guessing.
   ```bash
   python3 languages/python/imports.py <source dir> | python3 scripts/import_graph.py --level 2
   node languages/typescript/imports.mjs <source dir> | python3 scripts/import_graph.py --level 1
+  python3 languages/nix/imports.py <source dir> | python3 scripts/import_graph.py --level 2
   ```
 
   The report shows group sizes, which groups import which, cycles (including those hidden by lazy imports), type-only imports, the largest files, and a Mermaid graph. Save it. The analyzer needs Python 3.10+ and nothing else, whatever language the project uses. If a language has no extractor, tell me and offer to write one following `languages/README.md`.
