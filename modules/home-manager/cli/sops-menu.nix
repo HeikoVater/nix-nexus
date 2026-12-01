@@ -8,6 +8,20 @@
 let
   cfg = config.user.cli.sops-menu;
 
+  # A path value is copied into the store as its own file. Interpolating it
+  # directly would reference the whole flake source, so every commit to the
+  # repo would produce a new profile. Strings are runtime paths and stay as-is.
+  secretsFile =
+    if cfg.secretsFile == null then
+      ""
+    else if builtins.isPath cfg.secretsFile then
+      "${builtins.path {
+        path = cfg.secretsFile;
+        name = baseNameOf cfg.secretsFile;
+      }}"
+    else
+      cfg.secretsFile;
+
   sops-menu = pkgs.writeShellApplication {
     name = "sops-menu";
     runtimeInputs = with pkgs; [
@@ -24,9 +38,7 @@ let
       # their SSH key available locally or through a forwarded agent.
       set -euo pipefail
 
-      DEFAULT_SECRETS_FILE=${
-        lib.escapeShellArg (if cfg.secretsFile == null then "" else toString cfg.secretsFile)
-      }
+      DEFAULT_SECRETS_FILE=${lib.escapeShellArg secretsFile}
       SECRETS_FILE="$DEFAULT_SECRETS_FILE"
       if [[ -n "''${SOPS_SECRETS_FILE:-}" ]]; then
           SECRETS_FILE="$SOPS_SECRETS_FILE"
@@ -361,9 +373,7 @@ let
     text = ''
       set -euo pipefail
 
-      DEFAULT_SECRETS_FILE=${
-        lib.escapeShellArg (if cfg.secretsFile == null then "" else toString cfg.secretsFile)
-      }
+      DEFAULT_SECRETS_FILE=${lib.escapeShellArg secretsFile}
 
       if [[ $# -lt 1 ]]; then
           echo "Usage: sops-menu-popup <terminal> [args ...]" >&2
@@ -424,7 +434,7 @@ in
 
       (lib.mkIf (cfg.secretsFile != null) {
         home.sessionVariables = {
-          SOPS_SECRETS_FILE = toString cfg.secretsFile;
+          SOPS_SECRETS_FILE = secretsFile;
         };
       })
     ]
