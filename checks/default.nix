@@ -44,7 +44,6 @@ let
     wsl = mkHost {
       hostname = "example";
       path = ../hosts/wsl/example;
-      withSops = false;
     };
   };
 

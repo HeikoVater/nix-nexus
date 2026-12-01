@@ -191,7 +191,7 @@
   };
   homepage = null;
   persistence = null;
-  secrets = null;
+  secrets = { };
   toggles = {
     homelab = {
       backups = false;

@@ -7,8 +7,8 @@
 {
   # ─── sops-nix ─────────────────────────────────────────────────
   # Hosts opt into sops-nix by enabling `host.secrets.enable`. The actual
-  # secret declarations live in `secrets-config.nix`, which is only imported
-  # on hosts that also pull in the upstream sops-nix module.
+  # secret declarations live in `secrets-config.nix`; both apply only when
+  # it is enabled (every host imports the upstream sops-nix module).
   #
   # Each host must set sops.defaultSopsFile in its own config:
   #   sops.defaultSopsFile = ../../secrets/hosts/<hostname>.yaml;

@@ -57,7 +57,6 @@
       nixos-wsl,
       nixos-hardware,
       sops-nix,
-      disko,
       impermanence,
       nvf,
       git-hooks,
@@ -108,8 +107,6 @@
           hostname,
           path,
           allowUnfree ? false,
-          withSops ? true,
-          withDisko ? false,
         }:
         nixpkgs.lib.nixosSystem {
           inherit system;
@@ -123,15 +120,16 @@
               home-manager.sharedModules = homeManagerSharedModules;
             }
             impermanence.nixosModules.impermanence
+            # sops-nix does nothing until a host declares secrets
+            # (host.secrets.enable), so every host gets it. Disko is not
+            # inert (it sets swapDevices), so disk layouts import it.
+            sops-nix.nixosModules.sops
             ./modules/nixos
             path
             {
               nixpkgs.config.allowUnfree = allowUnfree;
             }
-          ]
-          ++ lib.optional withSops sops-nix.nixosModules.sops
-          ++ lib.optional withSops ./modules/nixos/host/secrets-config.nix
-          ++ lib.optional withDisko disko.nixosModules.disko;
+          ];
         };
 
       # Standalone Home Manager configuration for one profile, wired like the
@@ -227,7 +225,6 @@
             {
               hostname = "mu";
               path = ./hosts/servers/mu;
-              withDisko = true;
             }
             {
               heikov = ./home/heikov/headless.nix;
@@ -260,7 +257,6 @@
             {
               hostname = "wanzl";
               path = ./hosts/wsl/wanzl;
-              withSops = false;
             }
             {
               heikov = ./home/heikov/headless.nix;
