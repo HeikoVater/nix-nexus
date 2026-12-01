@@ -20,12 +20,12 @@ let
       codingAgentCommand
     else
       "${pkgs.coreutils}/bin/env CLAUDE_CODE_SKIP_PROMPT_HISTORY=1 ${codingAgentCommand}";
-  tmuxCodingAgent = import ./tmux-coding-agent.nix {
+  tmuxCodingAgent = import ./coding-agent.nix {
     inherit pkgs;
     agentCommand = codingAgentCommand;
     popupCommand = codingAgentPopupCommand;
   };
-  tmuxGitWorktrees = import ./tmux-git-worktrees.nix {
+  tmuxGitWorktrees = import ./git-worktrees.nix {
     inherit pkgs tmuxCodingAgent;
   };
 in

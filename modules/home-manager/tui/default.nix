@@ -4,7 +4,7 @@
     ./coding-agent.nix
     ./lazygit.nix
     ./packages.nix
-    ./tmux.nix
+    ./tmux
     ./nvf.nix
     ./opencode.nix
     ./yazi.nix
