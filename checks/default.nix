@@ -79,6 +79,33 @@ let
     // lib.mapAttrs' (
       name: home: lib.nameValuePair "standalone home ${name}" home.activationPackage
     ) standaloneHomes;
+  snapshot = import ./snapshot.nix { inherit lib; };
+  pretty = lib.generators.toPretty { multiline = true; };
+
+  # name -> snapshot of every real configuration (templates are excluded).
+  snapshots =
+    lib.mapAttrs (_: host: snapshot.host host.config) self.nixosConfigurations
+    // lib.mapAttrs' (
+      system: home: lib.nameValuePair "home-${system}" (snapshot.home home.config)
+    ) standaloneHomes;
+
+  snapshotFile = name: ./snapshots + "/${name}.nix";
+  hasSnapshot = name: builtins.pathExists (snapshotFile name);
+  staleSnapshots = lib.filterAttrs (
+    name: actual: !(hasSnapshot name) || import (snapshotFile name) != actual
+  ) snapshots;
+
+  snapshotDiff = name: actual: ''
+    echo "checks/snapshots/${name}.nix does not match the ${name} configuration:" >&2
+    diff -u --label expected --label actual \
+      ${
+        if hasSnapshot name then
+          pkgs.writeText "${name}-expected.nix" (pretty (import (snapshotFile name)))
+        else
+          "/dev/null"
+      } \
+      ${pkgs.writeText "${name}-actual.nix" (pretty actual)} >&2 || true
+  '';
 in
 {
   # Instantiates every host, example template, and standalone home
@@ -93,4 +120,23 @@ in
       ) configurations
     )
   );
+
+  # Compares each configuration's safety-critical facts (checks/snapshot.nix)
+  # with checks/snapshots/<name>.nix and prints a diff when they differ.
+  snapshots =
+    pkgs.runCommand "snapshots"
+      {
+        # Read by checks/update-snapshots.sh.
+        passthru.pretty = lib.mapAttrs (_: pretty) snapshots;
+      }
+      (
+        if staleSnapshots == { } then
+          "touch $out"
+        else
+          lib.concatStrings (lib.mapAttrsToList snapshotDiff staleSnapshots)
+          + ''
+            echo "If these changes are intended, run checks/update-snapshots.sh and commit the result." >&2
+            exit 1
+          ''
+      );
 }
