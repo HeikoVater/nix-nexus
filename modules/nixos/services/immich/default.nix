@@ -18,10 +18,10 @@ let
   chownBin = lib.getExe' pkgs.coreutils "chown";
   chmodBin = lib.getExe' pkgs.coreutils "chmod";
   python = pkgs.python3.withPackages (pythonPackages: [ pythonPackages.requests ]);
-  immichReviewIconSvg = builtins.readFile ./immich-review/icon.svg;
+  immichReviewIconSvg = builtins.readFile ./icon.svg;
   immichNsfwGuardScript =
     builtins.replaceStrings [ "__IMMICH_REVIEW_ICON_SVG__" ] [ immichReviewIconSvg ]
-      (builtins.readFile ./immich-review/immich-nsfw-guard.py);
+      (builtins.readFile ./immich-nsfw-guard.py);
   nudeNetVersion = "3.4.2";
   nudeNetWheel = pkgs.stdenvNoCC.mkDerivation {
     pname = "nudenet-wheel";

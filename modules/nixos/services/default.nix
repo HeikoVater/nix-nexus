@@ -8,7 +8,7 @@
     ./home-assistant.nix
     ./zigbee2mqtt.nix
     ./paperless.nix
-    ./immich.nix
+    ./immich
     ./nixarr.nix
     ./backups.nix
     ./coolercontrol.nix
