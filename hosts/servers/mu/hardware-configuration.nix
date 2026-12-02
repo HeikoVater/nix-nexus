@@ -7,7 +7,7 @@
 #  nixos-generate-config) because the system uses an ephemeral
 #  tmpfs root with disko-managed ZFS storage.
 # ─────────────────────────────────────────────────────────────────
-{ config, lib, ... }:
+{ ... }:
 
 {
   # ─── Boot Loader ──────────────────────────────────────────────
@@ -50,41 +50,16 @@
   '';
 
   # ─── ZFS ──────────────────────────────────────────────────────
-  boot.supportedFilesystems = [ "zfs" ];
-  boot.zfs.devNodes = "/dev/disk/by-id";
-
-  # Required for ZFS — must be a unique 8-char hex string per host.
+  # host.zfs (enabled by the ZFS pools in disko.nix) provides scrub, trim,
+  # snapshots, and mount ordering. The pools were created with this host ID,
+  # so it stays explicit instead of the hostname-derived default.
   networking.hostId = "163dd8b3";
 
-  # ─── ZFS Maintenance ─────────────────────────────────────────
-  services.zfs = {
-    autoSnapshot = {
-      enable = true;
-      flags = "-k -p --utc";
-      frequent = 0;
-      hourly = 168;
-      daily = 30;
-      weekly = 0;
-      monthly = 12;
-    };
-    autoScrub = {
-      enable = true;
-      interval = "monthly";
-    };
-    trim = {
-      enable = true;
-      interval = "weekly";
-    };
-  };
-
-  # ─── ZFS ARC Tuning ──────────────────────────────────────────
   # Cap ARC at 16 GB (of 48 GB RAM). Leaves headroom for:
   #   ~4 GB  tmpfs root
   #   ~8 GB  zram swap (compressed)
   #   ~20 GB services + OS
-  boot.kernelParams = [
-    "zfs.zfs_arc_max=17179869184" # 16 GiB in bytes
-  ];
+  host.zfs.arcMax = 17179869184; # 16 GiB in bytes
 
   # ─── Ephemeral Root ───────────────────────────────────────────
   # Root is tmpfs — wiped every reboot. Only explicitly persisted

@@ -1271,6 +1271,7 @@
       impermanence = true;
       nh = true;
       secrets = true;
+      zfs = true;
     };
     workstation = {
       audio = false;

@@ -30,7 +30,6 @@ let
       "/var/lib/systemd/coredump" # crash dumps for debugging
       "/var/lib/systemd/timers" # persistent timer state (backup/upgrade schedules)
       "/var/lib/sops-nix" # age decryption key — CRITICAL for secrets
-      "/etc/zfs" # ZFS cache files (avoids "device busy" on atomic updates)
     ]
     ++ cfg.directories
   );

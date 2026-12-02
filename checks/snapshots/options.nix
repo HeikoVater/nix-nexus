@@ -98,6 +98,8 @@
   "host.nh.enable" = "boolean";
   "host.secrets.ageKeyFile" = "string";
   "host.secrets.enable" = "boolean";
+  "host.zfs.arcMax" = "null or (positive integer, meaning >0)";
+  "host.zfs.enable" = "boolean";
   "services.comfyui.createUser" = "boolean";
   "services.comfyui.dataDir" = "absolute path";
   "services.comfyui.declarativeNodes" = "list of (submodule)";
