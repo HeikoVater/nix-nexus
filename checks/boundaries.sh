@@ -44,4 +44,22 @@ rule "hosts/ must not declare sops.secrets; the module that uses a secret declar
   'hosts/servers/mu/default\.nix|hosts/workstations/desktop/default\.nix|hosts/workstations/laptop/default\.nix' \
   hosts
 
+# Modules that collect contributions (persistence, secrets, backups, dashboard
+# cards, PostgreSQL defaults) must not know about individual services.
+consumers=(
+  modules/nixos/host/impermanence.nix
+  modules/nixos/host/secrets.nix
+  modules/nixos/services/backups.nix
+  modules/nixos/services/homepage-dashboard
+  modules/nixos/services/postgresql.nix
+)
+hits="$(grep -rnoE --include='*.nix' 'config\.homelab\.[A-Za-z0-9-]+' "${consumers[@]}" |
+  grep -vE ':config\.homelab\.(domain|hostIPv4|backups|homepage-dashboard)$' || true)"
+if [[ -n "$hits" ]]; then
+  printf 'boundary violated: %s\n%s\n\n' \
+    "collecting modules must not read other services' options; the services contribute instead" \
+    "$hits" >&2
+  status=1
+fi
+
 exit "$status"
