@@ -118,6 +118,11 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    homelab.backups = {
+      paths = [ "/var/lib/zigbee2mqtt" ];
+      stopUnits = [ "zigbee2mqtt.service" ];
+    };
+
     host.impermanence.directories = [
       {
         directory = "/var/lib/zigbee2mqtt";

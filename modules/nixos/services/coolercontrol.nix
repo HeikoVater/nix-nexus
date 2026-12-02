@@ -12,6 +12,8 @@ in
   options.homelab.coolercontrol.enable = lib.mkEnableOption "CoolerControl fan management";
 
   config = lib.mkIf cfg.enable {
+    homelab.backups.paths = [ "/etc/coolercontrol" ];
+
     host.impermanence.directories = [ "/etc/coolercontrol" ];
 
     programs.coolercontrol.enable = true;

@@ -410,6 +410,14 @@ in
     }
 
     (lib.mkIf cfg.enable {
+      homelab.backups = {
+        paths = [
+          mediaLocation
+          "/var/lib/immich"
+        ];
+        postgresDatabases = [ config.services.immich.database.name ];
+      };
+
       host.impermanence.directories = [ "/var/lib/immich" ];
 
       services.immich = {
@@ -470,6 +478,14 @@ in
     })
 
     (lib.mkIf (cfg.enable && nsfw.enable && config.host.secrets.enable) {
+      homelab.backups = {
+        paths = [ nsfw.stateDir ];
+        stopUnits = [
+          "immich-nsfw-scan.service"
+        ]
+        ++ lib.optional nsfw.review.enable "immich-nsfw-review.service";
+      };
+
       host.impermanence.directories = [
         {
           directory = nsfw.stateDir;

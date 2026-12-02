@@ -17,6 +17,18 @@
         "/var/lib/zigbee2mqtt"
       ];
       postHook = ''
+        if [ -e /run/borgbackup-mu-active-services/mosquitto.service ]; then
+          systemctl start mosquitto.service || true
+        fi
+        if [ -e /run/borgbackup-mu-active-services/pihole-ftl.service ]; then
+          systemctl start pihole-ftl.service || true
+        fi
+        if [ -e /run/borgbackup-mu-active-services/home-assistant.service ]; then
+          systemctl start home-assistant.service || true
+        fi
+        if [ -e /run/borgbackup-mu-active-services/zigbee2mqtt.service ]; then
+          systemctl start zigbee2mqtt.service || true
+        fi
         if [ -e /run/borgbackup-mu-active-services/immich-nsfw-review.service ]; then
           systemctl start immich-nsfw-review.service || true
         fi
@@ -47,40 +59,12 @@
         if [ -e /run/borgbackup-mu-active-services/transmission.service ]; then
           systemctl start transmission.service || true
         fi
-        if [ -e /run/borgbackup-mu-active-services/pihole-ftl.service ]; then
-          systemctl start pihole-ftl.service || true
-        fi
-        if [ -e /run/borgbackup-mu-active-services/mosquitto.service ]; then
-          systemctl start mosquitto.service || true
-        fi
-        if [ -e /run/borgbackup-mu-active-services/zigbee2mqtt.service ]; then
-          systemctl start zigbee2mqtt.service || true
-        fi
-        if [ -e /run/borgbackup-mu-active-services/home-assistant.service ]; then
-          systemctl start home-assistant.service || true
-        fi
 
         <store>/bin/rm -f /run/borgbackup-mu-active-services/*
       '';
       preHook = ''
         <store>/bin/install -d -m 0700 /run/borgbackup-mu-active-services
         <store>/bin/rm -f /run/borgbackup-mu-active-services/*
-        if systemctl is-active --quiet home-assistant.service; then
-          <store>/bin/touch /run/borgbackup-mu-active-services/home-assistant.service
-          systemctl stop home-assistant.service
-        fi
-        if systemctl is-active --quiet zigbee2mqtt.service; then
-          <store>/bin/touch /run/borgbackup-mu-active-services/zigbee2mqtt.service
-          systemctl stop zigbee2mqtt.service
-        fi
-        if systemctl is-active --quiet mosquitto.service; then
-          <store>/bin/touch /run/borgbackup-mu-active-services/mosquitto.service
-          systemctl stop mosquitto.service
-        fi
-        if systemctl is-active --quiet pihole-ftl.service; then
-          <store>/bin/touch /run/borgbackup-mu-active-services/pihole-ftl.service
-          systemctl stop pihole-ftl.service
-        fi
         if systemctl is-active --quiet transmission.service; then
           <store>/bin/touch /run/borgbackup-mu-active-services/transmission.service
           systemctl stop transmission.service
@@ -121,6 +105,22 @@
           <store>/bin/touch /run/borgbackup-mu-active-services/immich-nsfw-review.service
           systemctl stop immich-nsfw-review.service
         fi
+        if systemctl is-active --quiet zigbee2mqtt.service; then
+          <store>/bin/touch /run/borgbackup-mu-active-services/zigbee2mqtt.service
+          systemctl stop zigbee2mqtt.service
+        fi
+        if systemctl is-active --quiet home-assistant.service; then
+          <store>/bin/touch /run/borgbackup-mu-active-services/home-assistant.service
+          systemctl stop home-assistant.service
+        fi
+        if systemctl is-active --quiet pihole-ftl.service; then
+          <store>/bin/touch /run/borgbackup-mu-active-services/pihole-ftl.service
+          systemctl stop pihole-ftl.service
+        fi
+        if systemctl is-active --quiet mosquitto.service; then
+          <store>/bin/touch /run/borgbackup-mu-active-services/mosquitto.service
+          systemctl stop mosquitto.service
+        fi
 
         <store>/bin/install -d -m 0700 /var/backup/postgresql
         shopt -s nullglob dotglob
@@ -129,8 +129,8 @@
           <store>/bin/rm -rf "''${dumpEntries[@]}"
         fi
         <store>/bin/runuser -u postgres -- <store>/bin/pg_dumpall --globals-only | <store>/bin/gzip -9 > /var/backup/postgresql/globals.sql.gz
-        <store>/bin/runuser -u postgres -- <store>/bin/pg_dump --clean --if-exists --create --dbname=paperless | <store>/bin/gzip -9 > /var/backup/postgresql/paperless.sql.gz
         <store>/bin/runuser -u postgres -- <store>/bin/pg_dump --clean --if-exists --create --dbname=immich | <store>/bin/gzip -9 > /var/backup/postgresql/immich.sql.gz
+        <store>/bin/runuser -u postgres -- <store>/bin/pg_dump --clean --if-exists --create --dbname=paperless | <store>/bin/gzip -9 > /var/backup/postgresql/paperless.sql.gz
       '';
       readWritePaths = [
         "/run/borgbackup-mu-active-services"

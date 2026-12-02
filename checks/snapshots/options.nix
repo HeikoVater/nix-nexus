@@ -1,6 +1,9 @@
 {
   "homelab.backups.enable" = "boolean";
+  "homelab.backups.paths" = "list of string";
+  "homelab.backups.postgresDatabases" = "list of string";
   "homelab.backups.repo" = "string";
+  "homelab.backups.stopUnits" = "list of string";
   "homelab.coolercontrol.enable" = "boolean";
   "homelab.domain" = "string";
   "homelab.home-assistant.allowComponentPrivileges" = "boolean";

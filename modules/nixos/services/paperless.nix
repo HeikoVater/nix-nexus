@@ -75,6 +75,14 @@ in
       chmodBin = lib.getExe' pkgs.coreutils "chmod";
     in
     {
+      homelab.backups = {
+        paths = [
+          storageRoot
+          cfg.dataDir
+        ];
+        postgresDatabases = [ "paperless" ];
+      };
+
       host.impermanence.directories = [
         {
           directory = cfg.dataDir;

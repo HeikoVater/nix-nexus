@@ -26,6 +26,14 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    homelab.backups = {
+      paths = [
+        "/etc/pihole"
+        "/var/lib/pihole"
+      ];
+      stopUnits = [ "pihole-ftl.service" ];
+    };
+
     host.impermanence.directories =
       map
         (directory: {

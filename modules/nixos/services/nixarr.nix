@@ -182,6 +182,22 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    homelab.backups = {
+      paths = [ (toString cfg.stateDir) ];
+      stopUnits = map (name: "${name}.service") (
+        lib.filter (name: config.nixarr.${name}.enable) [
+          "transmission"
+          "prowlarr"
+          "sonarr"
+          "radarr"
+          "lidarr"
+          "bazarr"
+          "jellyfin"
+          "seerr"
+        ]
+      );
+    };
+
     host.impermanence.directories = [ (toString cfg.stateDir) ];
 
     sops.secrets.airvpn_wg_conf = { };

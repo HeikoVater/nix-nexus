@@ -223,6 +223,11 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    homelab.backups = {
+      paths = [ "/var/lib/hass" ];
+      stopUnits = [ "home-assistant.service" ];
+    };
+
     host.impermanence.directories = [
       {
         directory = "/var/lib/hass";

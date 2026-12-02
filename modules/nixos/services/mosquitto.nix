@@ -13,6 +13,12 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    homelab.backups = {
+      paths = [ "/var/lib/mosquitto" ];
+      # MQTT clients depend on the broker: stop it last, start it first.
+      stopUnits = lib.mkAfter [ "mosquitto.service" ];
+    };
+
     host.impermanence.directories = [
       {
         directory = "/var/lib/mosquitto";
