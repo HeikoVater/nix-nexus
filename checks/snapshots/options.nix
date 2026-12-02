@@ -184,6 +184,7 @@
   "workstation.sunshine.display.sunshineId" = "unsigned integer, meaning >=0";
   "workstation.sunshine.display.workspace" = "string matching the pattern [A-Za-z0-9_.:-]+";
   "workstation.sunshine.enable" = "boolean";
+  "workstation.sunshine.retroarchDir" = "string";
   "workstation.wake-on-lan.enable" = "boolean";
   "workstation.wake-on-lan.interface" = "string";
 }

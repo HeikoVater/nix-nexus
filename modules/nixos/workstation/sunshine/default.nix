@@ -217,6 +217,15 @@ in
   options.workstation.sunshine = {
     enable = lib.mkEnableOption "Sunshine game streaming";
 
+    retroarchDir = lib.mkOption {
+      type = lib.types.str;
+      default = "syncthing/RetroArch";
+      description = ''
+        RetroArch root relative to each user's home. The default Pegasus
+        collections read ROMs from `<dir>/roms/<system name>`.
+      '';
+    };
+
     display = {
       connector = lib.mkOption {
         type = lib.types.strMatching "[A-Za-z0-9_.:-]+";
@@ -430,24 +439,26 @@ in
         }:
 
         let
-          retroarchRootDir = "${config.home.homeDirectory}/syncthing/RetroArch";
+          retroarchRootDir = "${config.home.homeDirectory}/${cfg.retroarchDir}";
           retroarch = lib.getExe config.programs.retroarch.finalPackage;
         in
         {
           user.desktop.hyprland.excludedOutputs = [ cfg.display.connector ];
           user.desktop.hyprland.ignoredWorkspaces = [ cfg.display.workspace ];
 
+          # The streaming session needs Pegasus and RetroArch. The ROM paths and
+          # collections are defaults that a user's profile can replace.
           user.gui = {
             pegasus = {
               enable = true;
-              gameDirectories = [ "${retroarchRootDir}/roms" ];
+              gameDirectories = lib.mkDefault [ "${retroarchRootDir}/roms" ];
               settings = {
                 "general.fullscreen" = true;
                 "general.input-mouse-support" = false;
                 "providers.lutris.enabled" = true;
                 "providers.steam.enabled" = false;
               };
-              collections = [
+              collections = lib.mkDefault [
                 {
                   name = "Game Boy Advance";
                   shortname = "gba";
@@ -483,7 +494,7 @@ in
 
             retroarch = {
               enable = true;
-              rootDir = retroarchRootDir;
+              rootDir = lib.mkDefault retroarchRootDir;
             };
           };
 
