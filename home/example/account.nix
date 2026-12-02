@@ -25,6 +25,9 @@ in
     ];
   };
 
+  # Keeps the home across reboots on impermanent hosts.
+  host.impermanence.users = [ "example" ];
+
   sops.secrets = lib.mkIf secrets {
     example_password_hash.neededForUsers = true;
   };

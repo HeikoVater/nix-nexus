@@ -21,15 +21,17 @@ let
     };
   };
 
-  exampleHosts = lib.mapAttrs (_: host: host.extendModules { modules = [ templatePlaceholders ]; }) {
+  exampleHosts = {
     server = mkHost {
       hostname = "example";
       path = ../hosts/servers/example;
     };
-    workstation = mkHost {
-      hostname = "example";
-      path = ../hosts/workstations/example;
-    };
+    workstation =
+      (mkHost {
+        hostname = "example";
+        path = ../hosts/workstations/example;
+      }).extendModules
+        { modules = [ templatePlaceholders ]; };
     wsl = mkHost {
       hostname = "example";
       path = ../hosts/wsl/example;

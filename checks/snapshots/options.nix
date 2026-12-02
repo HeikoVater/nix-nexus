@@ -95,6 +95,8 @@
   "host.auto-upgrade.flake" = "string";
   "host.impermanence.directories" = "list of (string or attribute set of string)";
   "host.impermanence.enable" = "boolean";
+  "host.impermanence.rootSize" = "string";
+  "host.impermanence.users" = "list of string";
   "host.nh.enable" = "boolean";
   "host.secrets.ageKeyFile" = "string";
   "host.secrets.enable" = "boolean";

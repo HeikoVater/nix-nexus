@@ -22,6 +22,9 @@ in
     ];
   };
 
+  # Keeps the home across reboots on impermanent hosts.
+  host.impermanence.users = [ "heikov" ];
+
   sops.secrets = lib.mkIf secrets {
     heikov_password_hash.neededForUsers = true;
 

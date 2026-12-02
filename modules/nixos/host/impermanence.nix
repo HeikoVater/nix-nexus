@@ -5,8 +5,10 @@
 #  which system state and service data survive reboots by
 #  bind-mounting from /persist (rpool/persist on the SSD).
 #
-#  Per-user home directories and user-specific persistence are
-#  declared in each host's default.nix, not here.
+#  The module sets up the layout itself: the tmpfs root, early mounts
+#  of /persist and /nix (which the host's disk layout must provide), and
+#  a bind mount from /persist for the home of every user in
+#  `host.impermanence.users` (account modules add their user).
 #
 #  Modules that keep state append it to `host.impermanence.directories`
 #  inside their own `mkIf`, so enabling a service persists its state.
@@ -59,9 +61,85 @@ in
         takes effect when impermanence is enabled.
       '';
     };
+
+    rootSize = lib.mkOption {
+      type = lib.types.str;
+      default = "4G";
+      example = "25%";
+      description = "Maximum size of the tmpfs root (tmpfs `size=` syntax).";
+    };
+
+    users = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ ];
+      example = [ "alice" ];
+      description = ''
+        Users whose /home/<user> is bind-mounted from /persist/home/<user>,
+        so it survives reboots. The directory is created when missing.
+        Account modules (home/<user>/account.nix) add their user. Users are
+        listed explicitly because the mounts cannot depend on users.users.
+      '';
+    };
   };
 
   config = lib.mkIf cfg.enable {
+    assertions =
+      map
+        (path: {
+          assertion = config.fileSystems.${path}.device != null;
+          message = ''
+            host.impermanence needs ${path} on its own filesystem, because / is a
+            tmpfs. Declare it in the host's disk layout (see
+            hosts/servers/example/disko.nix).
+          '';
+        })
+        [
+          "/persist"
+          "/nix"
+        ];
+
+    # ─── Filesystems ────────────────────────────────────────────
+    # Root is a tmpfs, wiped every reboot. /persist and /nix come from the
+    # host's disk layout and must be mounted early, in the initrd.
+    fileSystems = {
+      "/" = {
+        device = "none";
+        fsType = "tmpfs";
+        options = [
+          "defaults"
+          "size=${cfg.rootSize}"
+          "mode=755"
+        ];
+      };
+      "/persist".neededForBoot = true;
+      "/nix".neededForBoot = true;
+    }
+    // lib.listToAttrs (
+      map (
+        user:
+        lib.nameValuePair "/home/${user}" {
+          device = "/persist/home/${user}";
+          fsType = "none";
+          options = [ "bind" ];
+          depends = [ "/persist" ];
+          neededForBoot = true;
+        }
+      ) cfg.users
+    );
+
+    # A new user's home appears under /persist at activation, before the
+    # bind mount above is first needed.
+    system.activationScripts.persistHomes = lib.mkIf (cfg.users != [ ]) {
+      deps = [ "users" ];
+      text = lib.concatMapStrings (user: ''
+        if [ ! -d ${lib.escapeShellArg "/persist/home/${user}"} ]; then
+          install -d -m 0700 -o ${lib.escapeShellArg user} \
+            -g ${lib.escapeShellArg config.users.users.${user}.group} \
+            ${lib.escapeShellArg "/persist/home/${user}"}
+        fi
+      '') cfg.users;
+    };
+
     environment.persistence."/persist" = {
       hideMounts = true;
 

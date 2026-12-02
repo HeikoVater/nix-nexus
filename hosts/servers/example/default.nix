@@ -2,11 +2,12 @@
 # To add a server:
 #   1. Copy this directory to hosts/servers/<hostname>/ and replace "example"
 #      with the hostname and username.
-#   2. Set the boot details in hardware-configuration.nix.
+#   2. Set the disk in disko.nix and the boot details in
+#      hardware-configuration.nix.
 #   3. Add the host to nixosConfigurations in flake.nix.
 #   4. Create secrets/hosts/<hostname>.yaml with sops (see SERVER_SETUP.md).
 # Servers get impermanence, host secrets, SSH, and the firewall from
-# ../common.nix.
+# ../common.nix; ZFS turns on because disko.nix declares a pool.
 {
   hostname,
   ...
@@ -16,6 +17,7 @@
   imports = [
     ../common.nix
     ./hardware-configuration.nix
+    ./disko.nix
     ../../../home/example/account.nix
   ];
 

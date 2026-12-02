@@ -115,17 +115,6 @@ in
     };
   };
 
-  # ─── Persistence ───────────────────────────────────────────────
-  # Bind-mount the entire home from /persist so shell history,
-  # config files, and working data survive reboots.
-  fileSystems."/home/heikov" = {
-    device = "/persist/home/heikov";
-    fsType = "none";
-    options = [ "bind" ];
-    depends = [ "/persist" ];
-    neededForBoot = true;
-  };
-
   # ─── Terminal Compatibility ─────────────────────────────────────
   environment.systemPackages = [ pkgs.kitty.terminfo ];
 

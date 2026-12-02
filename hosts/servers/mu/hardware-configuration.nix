@@ -62,25 +62,8 @@
   host.zfs.arcMax = 17179869184; # 16 GiB in bytes
 
   # ─── Ephemeral Root ───────────────────────────────────────────
-  # Root is tmpfs — wiped every reboot. Only explicitly persisted
-  # paths (via impermanence) survive. 4 GB is generous; typical
-  # usage is 1-2 GB.
-  fileSystems."/" = {
-    device = "none";
-    fsType = "tmpfs";
-    options = [
-      "defaults"
-      "size=4G"
-      "mode=755"
-    ];
-  };
-
-  # ─── Critical Mount Flags ────────────────────────────────────
-  # These must be available early in boot for impermanence bind
-  # mounts and Nix store access. Disko creates the fileSystems
-  # entries; we only add neededForBoot here.
-  fileSystems."/persist".neededForBoot = true;
-  fileSystems."/nix".neededForBoot = true;
+  # host.impermanence provides the tmpfs root (4 GB by default, typical
+  # usage 1-2 GB) and mounts /persist and /nix early.
 
   # ─── zram Swap ────────────────────────────────────────────────
   # Compressed in-RAM swap — primary swap device. Faster than SSD,
