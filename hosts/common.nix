@@ -27,6 +27,11 @@
     ];
   };
 
+  # ─── Secrets ───────────────────────────────────────────────────
+  # Used once host.secrets.enable is on and an enabled feature declares a
+  # secret.
+  sops.defaultSopsFile = lib.mkDefault (../secrets/hosts + "/${config.networking.hostName}.yaml");
+
   # ─── Basic System ──────────────────────────────────────────────
   time.timeZone = lib.mkDefault "Europe/Berlin";
   i18n.defaultLocale = lib.mkDefault "en_US.UTF-8";

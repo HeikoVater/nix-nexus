@@ -7,6 +7,7 @@
 {
   imports = [
     ../common.nix
+    ../../../home/heikov/account.nix
   ];
 
   # ═══════════════════════════════════════════════════════════════════
@@ -28,12 +29,6 @@
 
   wsl.defaultUser = "heikov";
   networking.hostName = hostname;
-
-  users.users.heikov = {
-    isNormalUser = true;
-    shell = pkgs.zsh;
-    extraGroups = [ "wheel" ];
-  };
 
   # ─── Helper Commands ────────────────────────────────────────────
   environment.systemPackages = [

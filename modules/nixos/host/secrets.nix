@@ -15,8 +15,8 @@ in
   # `mkIf`, so enabling a service is enough to request its secrets. They
   # must then exist in the host's sops file.
   #
-  # Each host must set sops.defaultSopsFile in its own config:
-  #   sops.defaultSopsFile = ../../secrets/hosts/<hostname>.yaml;
+  # The secrets file defaults to secrets/hosts/<hostname>.yaml
+  # (hosts/common.nix).
   options.host.secrets = {
     enable = lib.mkEnableOption "sops-nix host secrets";
 
@@ -45,12 +45,6 @@ in
       sops = {
         defaultSopsFormat = "yaml";
         age.keyFile = cfg.ageKeyFile;
-
-        # Read by heikov's waybar crypto widget (home/heikov/workstation.nix).
-        secrets.crypto_tracker_api_key = lib.mkIf config.workstation.display.enable {
-          group = "users";
-          mode = "0440";
-        };
       };
     })
   ];

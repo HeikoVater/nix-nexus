@@ -1,7 +1,5 @@
 {
   hostname,
-  config,
-  pkgs,
   ...
 }:
 
@@ -11,6 +9,7 @@
     ./hardware.nix
     ./disks.nix
     ./power.nix
+    ../../../home/heikov/account.nix
   ];
 
   # ═══════════════════════════════════════════════════════════════════
@@ -37,25 +36,7 @@
   # ─── Basic System ──────────────────────────────────────────────
   networking.hostName = hostname;
 
-  users.users.heikov = {
-    isNormalUser = true;
-    shell = pkgs.zsh;
-    extraGroups = [
-      "wheel"
-      "networkmanager"
-    ];
-    hashedPasswordFile = config.sops.secrets.heikov_password_hash.path;
-    openssh.authorizedKeys.keys = [
-      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIP3lk60aE5mZZPwCMEDOxcAIJjLfdUDbuPR4slUWnBuj heikov"
-    ];
-  };
-
-  # ─── Secrets ───────────────────────────────────────────────────
-  sops.defaultSopsFile = ../../../secrets/hosts/laptop.yaml;
-
-  sops.secrets.heikov_password_hash = {
-    neededForUsers = true;
-  };
+  users.users.heikov.extraGroups = [ "networkmanager" ];
 
   system.stateVersion = "25.11";
 }

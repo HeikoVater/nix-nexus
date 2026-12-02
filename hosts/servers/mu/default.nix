@@ -1,6 +1,5 @@
 {
   hostname,
-  config,
   pkgs,
   ...
 }:
@@ -14,6 +13,7 @@ in
     ../common.nix
     ./hardware-configuration.nix
     ./disko.nix
+    ../../../home/heikov/account.nix
   ];
 
   # ═══════════════════════════════════════════════════════════════════
@@ -115,17 +115,6 @@ in
     };
   };
 
-  # ─── User Account ───────────────────────────────────────────────
-  users.users.heikov = {
-    isNormalUser = true;
-    shell = pkgs.zsh;
-    extraGroups = [ "wheel" ];
-    hashedPasswordFile = config.sops.secrets.heikov_password_hash.path;
-    openssh.authorizedKeys.keys = [
-      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIP3lk60aE5mZZPwCMEDOxcAIJjLfdUDbuPR4slUWnBuj heikov"
-    ];
-  };
-
   # ─── Persistence ───────────────────────────────────────────────
   # Bind-mount the entire home from /persist so shell history,
   # config files, and working data survive reboots.
@@ -135,13 +124,6 @@ in
     options = [ "bind" ];
     depends = [ "/persist" ];
     neededForBoot = true;
-  };
-
-  # ─── Secrets ───────────────────────────────────────────────────
-  sops.defaultSopsFile = ../../../secrets/hosts/mu.yaml;
-
-  sops.secrets.heikov_password_hash = {
-    neededForUsers = true;
   };
 
   # ─── Terminal Compatibility ─────────────────────────────────────

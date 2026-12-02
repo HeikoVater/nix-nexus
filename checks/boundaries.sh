@@ -38,10 +38,9 @@ rule "only flake.nix may use nixpkgs-unstable directly; modules use the pkgs-uns
   'home/flake\.nix' \
   modules hosts home
 
-# Allowlist: removed in refactor step 20 (home/<user>/account.nix).
 rule "hosts/ must not declare sops.secrets; the module that uses a secret declares it" \
   'sops\.secrets(\.[A-Za-z0-9_"-]+)? *=' \
-  'hosts/servers/mu/default\.nix|hosts/workstations/desktop/default\.nix|hosts/workstations/laptop/default\.nix' \
+  '' \
   hosts
 
 # Modules that collect contributions (persistence, secrets, backups, dashboard

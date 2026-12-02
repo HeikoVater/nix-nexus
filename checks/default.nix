@@ -23,24 +23,15 @@ let
     users.allowNoPasswordLogin = true;
   };
 
-  # Hosts with secrets also need the sops file the template comments out.
-  secretsPlaceholder = {
-    sops.defaultSopsFile = ../secrets/hosts/example.yaml;
-  };
-
   exampleHosts = lib.mapAttrs (_: host: host.extendModules { modules = [ templatePlaceholders ]; }) {
-    server =
-      (mkHost {
-        hostname = "example";
-        path = ../hosts/servers/example;
-      }).extendModules
-        { modules = [ secretsPlaceholder ]; };
-    workstation =
-      (mkHost {
-        hostname = "example";
-        path = ../hosts/workstations/example;
-      }).extendModules
-        { modules = [ secretsPlaceholder ]; };
+    server = mkHost {
+      hostname = "example";
+      path = ../hosts/servers/example;
+    };
+    workstation = mkHost {
+      hostname = "example";
+      path = ../hosts/workstations/example;
+    };
     wsl = mkHost {
       hostname = "example";
       path = ../hosts/wsl/example;
