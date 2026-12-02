@@ -88,7 +88,6 @@
 
       homeManagerExtraSpecialArgs = {
         inherit pkgs-unstable;
-        homeModules = ./modules/home-manager;
       };
 
       homeManagerSharedModules = [
@@ -100,6 +99,9 @@
           # own nixpkgs overlays at the HM layer.
           stylix.overlays.enable = false;
         }
+        # The repo's Home Manager modules and policy, for every user.
+        ./modules/home-manager
+        ./home/common.nix
       ];
 
       mkHost =
@@ -142,47 +144,6 @@
           modules = homeManagerSharedModules ++ [ profile ];
         };
 
-      mkNixdHomeOptions =
-        {
-          hostname,
-          profile,
-          allowUnfree ? false,
-        }:
-        let
-          hostConfig = self.nixosConfigurations.${hostname}.config;
-          homeConfiguration = home-manager.lib.homeManagerConfiguration {
-            pkgs = mkPkgs allowUnfree;
-            extraSpecialArgs = homeManagerExtraSpecialArgs // {
-              osConfig = hostConfig;
-            };
-            modules = homeManagerSharedModules ++ [ profile ];
-          };
-        in
-        homeConfiguration.options;
-
-      mkHostWithNixd =
-        hostArgs@{
-          hostname,
-          allowUnfree ? false,
-          ...
-        }:
-        homeProfiles:
-        let
-          host = mkHost hostArgs;
-        in
-        host
-        // {
-          # Expose the evaluated HM option sets that nixd should use for
-          # repo-aware completion. These are rooted in the real host/profile
-          # wiring, so custom `user.*` modules appear alongside upstream HM
-          # options without adding a custom top-level flake output.
-          nixdOptions.homeManager = lib.mapAttrs (
-            _: profile:
-            mkNixdHomeOptions {
-              inherit hostname profile allowUnfree;
-            }
-          ) homeProfiles;
-        };
     in
     {
       formatter = forAllSystems (system: nixpkgs.legacyPackages.${system}.nixfmt-tree);
@@ -220,47 +181,27 @@
       });
 
       nixosConfigurations = {
-        mu =
-          mkHostWithNixd
-            {
-              hostname = "mu";
-              path = ./hosts/servers/mu;
-            }
-            {
-              heikov = ./home/heikov/headless.nix;
-            };
+        mu = mkHost {
+          hostname = "mu";
+          path = ./hosts/servers/mu;
+        };
 
-        desktop =
-          mkHostWithNixd
-            {
-              hostname = "desktop";
-              path = ./hosts/workstations/desktop;
-              allowUnfree = true;
-            }
-            {
-              heikov = ./home/heikov/workstation.nix;
-            };
+        desktop = mkHost {
+          hostname = "desktop";
+          path = ./hosts/workstations/desktop;
+          allowUnfree = true;
+        };
 
-        laptop =
-          mkHostWithNixd
-            {
-              hostname = "laptop";
-              path = ./hosts/workstations/laptop;
-              allowUnfree = true;
-            }
-            {
-              heikov = ./home/heikov/workstation.nix;
-            };
+        laptop = mkHost {
+          hostname = "laptop";
+          path = ./hosts/workstations/laptop;
+          allowUnfree = true;
+        };
 
-        wanzl =
-          mkHostWithNixd
-            {
-              hostname = "wanzl";
-              path = ./hosts/wsl/wanzl;
-            }
-            {
-              heikov = ./home/heikov/headless.nix;
-            };
+        wanzl = mkHost {
+          hostname = "wanzl";
+          path = ./hosts/wsl/wanzl;
+        };
       };
     };
 }

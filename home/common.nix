@@ -1,6 +1,5 @@
 {
   config,
-  homeModules,
   lib,
   ...
 }:
@@ -15,10 +14,6 @@ let
   ];
 in
 {
-  imports = [
-    homeModules
-  ];
-
   options.user.profile.kind = lib.mkOption {
     type = lib.types.enum [
       "headless"

@@ -15,7 +15,9 @@ in
   config = lib.mkIf cfg.enable {
     programs.kitty = {
       enable = true;
-      extraConfig = ''
+      # After Home Manager's generated settings (mkOrder 510-580) and before
+      # theme lines other modules add at the default priority (Stylix).
+      extraConfig = lib.mkOrder 900 ''
         confirm_os_window_close 0
         cursor_trail 1
 

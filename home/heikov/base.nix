@@ -4,10 +4,6 @@
 }:
 
 {
-  imports = [
-    ../common.nix
-  ];
-
   # ─── Home Manager Base ──────────────────────────────────────────
   home.username = "heikov";
   home.homeDirectory = "/home/heikov";

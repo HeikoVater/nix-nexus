@@ -8,7 +8,6 @@
 
 let
   cfg = config.user.tui.nvf;
-  userName = config.home.username;
   hostName = lib.attrByPath [ "networking" "hostName" ] null osConfig;
 
   nixdSettings = {
@@ -47,13 +46,8 @@ let
           let
             flake = builtins.getFlake (builtins.toString ./.);
           in
-          if flake ? nixosConfigurations
-            && builtins.hasAttr "${hostName}" flake.nixosConfigurations
-            && flake.nixosConfigurations."${hostName}" ? nixdOptions
-            && flake.nixosConfigurations."${hostName}".nixdOptions ? homeManager
-            && builtins.hasAttr "${userName}" flake.nixosConfigurations."${hostName}".nixdOptions.homeManager
-          then
-            flake.nixosConfigurations."${hostName}".nixdOptions.homeManager."${userName}"
+          if flake ? nixosConfigurations && builtins.hasAttr "${hostName}" flake.nixosConfigurations then
+            flake.nixosConfigurations."${hostName}".options.home-manager.users.type.getSubOptions [ ]
           else
             { }
         else

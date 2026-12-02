@@ -53,11 +53,12 @@
           modules = [
             nvf.homeManagerModules.default
             stylix.homeModules.stylix
+            ../modules/home-manager
+            ./common.nix
             ./heikov/headless.nix
           ];
           extraSpecialArgs = {
             inherit pkgs-unstable;
-            homeModules = ../modules/home-manager;
           };
         }
       );

@@ -83,7 +83,9 @@ in
       #  Keybindings & Configuration
       # ═══════════════════════════════════════════════════════════════════
 
-      extraConfig =
+      # Before theme lines other modules add at the default priority (Stylix),
+      # matching kitty.nix.
+      extraConfig = lib.mkOrder 900 (
         let
           mainMod = "M"; # M = Alt, C = Ctrl, S = Shift
           ctrlMod = "${mainMod}-C";
@@ -310,7 +312,8 @@ in
           #
           # set -g status-position top
           # set -g status-justify left
-        '';
+        ''
+      );
     };
   };
 }
