@@ -44,6 +44,8 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    sops.secrets.${secretName}.restartUnits = [ "samba-smbd.service" ];
+
     assertions = [
       {
         assertion = config.host.secrets.enable;

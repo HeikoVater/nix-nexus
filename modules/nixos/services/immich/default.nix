@@ -9,6 +9,15 @@
 let
   cfg = config.homelab.immich;
   nsfw = cfg.nsfw;
+  nsfwSecretNames = lib.unique (
+    [ nsfw.sourceApiKeySecret ]
+    ++ lib.optional (nsfw.mode == "dual-account") nsfw.targetApiKeySecret
+    ++ lib.optional nsfw.review.enable nsfw.review.passwordSecret
+  );
+  nsfwRestartUnits = [
+    "immich-nsfw-scan.service"
+  ]
+  ++ lib.optional nsfw.review.enable "immich-nsfw-review.service";
   immichHost = "immich.${config.homelab.domain}";
   immichPort = 2283;
   mediaLocation = toString cfg.mediaLocation;
@@ -459,6 +468,11 @@ in
     })
 
     (lib.mkIf (cfg.enable && nsfw.enable && config.host.secrets.enable) {
+      sops.secrets = lib.genAttrs nsfwSecretNames (_: {
+        owner = "immich-nsfw";
+        restartUnits = nsfwRestartUnits;
+      });
+
       users.groups.immich-nsfw = { };
       users.users.immich-nsfw = {
         isSystemUser = true;

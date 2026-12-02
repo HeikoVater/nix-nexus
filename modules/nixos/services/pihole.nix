@@ -26,6 +26,8 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    sops.secrets.pihole_web_password_hash.restartUnits = [ "pihole-ftl.service" ];
+
     assertions = [
       {
         assertion = config.homelab.hostIPv4 != null;

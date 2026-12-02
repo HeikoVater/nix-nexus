@@ -182,6 +182,8 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    sops.secrets.airvpn_wg_conf = { };
+
     assertions = [
       {
         assertion = cfg.transmissionPeerPort != null;

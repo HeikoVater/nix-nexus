@@ -44,6 +44,8 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    sops.secrets.smb_credentials = { };
+
     assertions = [
       {
         assertion = config.host.secrets.enable;

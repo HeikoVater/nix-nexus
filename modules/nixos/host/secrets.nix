@@ -4,18 +4,19 @@
   ...
 }:
 
+let
+  cfg = config.host.secrets;
+  declared = lib.attrNames config.sops.secrets;
+in
 {
   # ─── sops-nix ─────────────────────────────────────────────────
-  # Hosts opt into sops-nix by enabling `host.secrets.enable`. The actual
-  # secret declarations live in `secrets-config.nix`; both apply only when
-  # it is enabled (every host imports the upstream sops-nix module).
+  # Hosts opt into sops-nix by enabling `host.secrets.enable`. Each module
+  # declares the secrets it uses (`sops.secrets.<name>`) inside its own
+  # `mkIf`, so enabling a service is enough to request its secrets. They
+  # must then exist in the host's sops file.
   #
   # Each host must set sops.defaultSopsFile in its own config:
   #   sops.defaultSopsFile = ../../secrets/hosts/<hostname>.yaml;
-  #
-  # User password hashes and other host-specific secrets are also
-  # declared in the host config. This module only declares secrets
-  # shared across all hosts (service passwords, backup passphrases).
   options.host.secrets = {
     enable = lib.mkEnableOption "sops-nix host secrets";
 
@@ -25,4 +26,32 @@
       description = "Path to the age key used by sops-nix on this host.";
     };
   };
+
+  config = lib.mkMerge [
+    {
+      assertions = [
+        {
+          assertion = cfg.enable || declared == [ ];
+          message = ''
+            Enabled features declare sops secrets (${lib.concatStringsSep ", " declared}),
+            but host.secrets.enable is false. Enable it and add the secrets to
+            this host's sops file.
+          '';
+        }
+      ];
+    }
+
+    (lib.mkIf cfg.enable {
+      sops = {
+        defaultSopsFormat = "yaml";
+        age.keyFile = cfg.ageKeyFile;
+
+        # Read by heikov's waybar crypto widget (home/heikov/workstation.nix).
+        secrets.crypto_tracker_api_key = lib.mkIf config.workstation.display.enable {
+          group = "users";
+          mode = "0440";
+        };
+      };
+    })
+  ];
 }

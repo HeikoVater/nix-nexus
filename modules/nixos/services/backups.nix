@@ -81,6 +81,8 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    sops.secrets.borg_passphrase = { };
+
     # ─── BorgBackup ───────────────────────────────────────────────
     # Daily backups of all enabled service state to a borg repo on
     # the local ZFS mirror pool (tank — 2x12 TB).

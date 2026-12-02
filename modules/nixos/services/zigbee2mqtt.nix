@@ -118,6 +118,16 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    sops.secrets = {
+      mqtt_password_zigbee2mqtt.restartUnits = [ "zigbee2mqtt.service" ];
+    }
+    // lib.optionalAttrs (cfg.networkKeySecret != null) {
+      ${cfg.networkKeySecret} = {
+        owner = "zigbee2mqtt";
+        restartUnits = [ "zigbee2mqtt.service" ];
+      };
+    };
+
     assertions = [
       {
         assertion = config.homelab.mosquitto.enable;

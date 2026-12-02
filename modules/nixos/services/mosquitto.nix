@@ -13,6 +13,12 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    # Read by the broker; Home Assistant and Zigbee2MQTT read their own.
+    sops.secrets = {
+      mqtt_password_homeassistant.owner = "mosquitto";
+      mqtt_password_zigbee2mqtt.owner = "zigbee2mqtt";
+    };
+
     # ─── Mosquitto (MQTT Broker) ──────────────────────────────────
     # Authenticated access with per-service credentials managed by
     # sops-nix. Passwords are decrypted at activation time to
