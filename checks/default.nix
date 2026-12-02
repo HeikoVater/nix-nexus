@@ -90,7 +90,10 @@ let
       describe =
         options:
         lib.listToAttrs (
-          map (opt: lib.nameValuePair opt.name opt.type) (lib.optionAttrSetToDocList options)
+          map (opt: lib.nameValuePair opt.name opt.type) (
+            # Submodules' internal _module.* options are not part of the surface.
+            lib.filter (opt: !(lib.hasInfix "._module." opt.name)) (lib.optionAttrSetToDocList options)
+          )
         );
     in
     describe {

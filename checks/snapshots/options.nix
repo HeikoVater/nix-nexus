@@ -21,10 +21,6 @@
   "homelab.home-assistant.settings" = "attribute set";
   "homelab.homepage-dashboard.enable" = "boolean";
   "homelab.homepage-dashboard.services" = "attribute set of (submodule)";
-  "homelab.homepage-dashboard.services.<name>._module.args" = "lazy attribute set of raw value";
-  "homelab.homepage-dashboard.services.<name>._module.check" = "boolean";
-  "homelab.homepage-dashboard.services.<name>._module.freeformType" = "null or optionType";
-  "homelab.homepage-dashboard.services.<name>._module.specialArgs" = "unspecified value";
   "homelab.homepage-dashboard.services.<name>.description" = "string";
   "homelab.homepage-dashboard.services.<name>.group" =
     "one of \"Core Services\", \"Automation\", \"Cooling Control\", \"Thermals\", \"ZFS Summary\", \"Datasets\", \"Operations\", \"Media\", \"Other Services\"";
@@ -105,10 +101,6 @@
   "services.comfyui.createUser" = "boolean";
   "services.comfyui.dataDir" = "absolute path";
   "services.comfyui.declarativeNodes" = "list of (submodule)";
-  "services.comfyui.declarativeNodes.*._module.args" = "lazy attribute set of raw value";
-  "services.comfyui.declarativeNodes.*._module.check" = "boolean";
-  "services.comfyui.declarativeNodes.*._module.freeformType" = "null or optionType";
-  "services.comfyui.declarativeNodes.*._module.specialArgs" = "unspecified value";
   "services.comfyui.declarativeNodes.*.name" = "string";
   "services.comfyui.declarativeNodes.*.src" = "absolute path";
   "services.comfyui.enable" = "boolean";
@@ -150,10 +142,6 @@
   "user.gui.mpv.enable" = "boolean";
   "user.gui.packages.enable" = "boolean";
   "user.gui.pegasus.collections" = "list of (submodule)";
-  "user.gui.pegasus.collections.*._module.args" = "lazy attribute set of raw value";
-  "user.gui.pegasus.collections.*._module.check" = "boolean";
-  "user.gui.pegasus.collections.*._module.freeformType" = "null or optionType";
-  "user.gui.pegasus.collections.*._module.specialArgs" = "unspecified value";
   "user.gui.pegasus.collections.*.directories" = "list of string";
   "user.gui.pegasus.collections.*.extensions" = "list of string";
   "user.gui.pegasus.collections.*.launch" = "string";
@@ -164,10 +152,6 @@
   "user.gui.pegasus.settings" =
     "attribute set of (boolean or signed integer or floating point number or string)";
   "user.gui.pegasus.theme" = "null or (submodule)";
-  "user.gui.pegasus.theme._module.args" = "lazy attribute set of raw value";
-  "user.gui.pegasus.theme._module.check" = "boolean";
-  "user.gui.pegasus.theme._module.freeformType" = "null or optionType";
-  "user.gui.pegasus.theme._module.specialArgs" = "unspecified value";
   "user.gui.pegasus.theme.name" = "string";
   "user.gui.pegasus.theme.src" = "absolute path";
   "user.gui.retroarch.enable" = "boolean";
