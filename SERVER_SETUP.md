@@ -547,7 +547,7 @@ checks/update-snapshots.sh               # after an intended change; review git 
 | No network after boot | NIC name doesn't match `en*` | Check `ip link`; update `matchConfig.Name` in `hosts/servers/<hostname>/default.nix` |
 | Zigbee adapter not found | USB stick missing or serial path changed | Check `/dev/serial/by-id`, `/dev/ttyUSB*`, and `/dev/ttyACM*`; update the runtime Zigbee2MQTT configuration |
 | Fan sensors missing | nct6775 chip ID mismatch | Run `sensors-detect`, update `force_id` in `hardware-configuration.nix` |
-| State lost after reboot | Path not in impermanence | Add it to `modules/nixos/host/impermanence.nix` or the host's `default.nix` |
+| State lost after reboot | Path not in impermanence | Add it to `host.impermanence.directories` in the module that owns the state (see AGENTS.md, "Impermanence") |
 | Can't log in after reboot | `<username>_password_hash` missing, or the age key was unavailable before user creation | Add the password hash per steps 6-7 and check the journal for `cannot read keyfile` / `password file ... does not exist` |
 | SSH fingerprint changes | Host keys not persisted | Regenerate per step 12 |
 | `nixos-install` fails to evaluate | `flake.lock` missing or files not staged | Run `git add -A && nix flake lock && git add flake.lock` |
