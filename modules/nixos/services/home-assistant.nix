@@ -8,6 +8,7 @@
 
 let
   cfg = config.homelab.home-assistant;
+  port = 8123;
   configDir = config.services.home-assistant.configDir;
   defaultSettings = {
     default_config = { };
@@ -223,6 +224,14 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    homelab.homepage-dashboard.services.hass = {
+      name = "Home Assistant";
+      description = "Home automation";
+      group = "Automation";
+      icon = "home-assistant.png";
+      siteMonitor = "http://127.0.0.1:${toString port}/";
+    };
+
     homelab.backups = {
       paths = [ "/var/lib/hass" ];
       stopUnits = [ "home-assistant.service" ];
@@ -270,7 +279,7 @@ in
     services.caddy.virtualHosts."hass.${config.homelab.domain}" = {
       extraConfig = ''
         tls internal
-        reverse_proxy localhost:8123
+        reverse_proxy localhost:${toString port}
       '';
     };
 

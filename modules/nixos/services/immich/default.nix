@@ -410,6 +410,14 @@ in
     }
 
     (lib.mkIf cfg.enable {
+      homelab.homepage-dashboard.services.immich = {
+        name = "Immich";
+        description = "Photo and video library";
+        group = "Other Services";
+        icon = "immich.png";
+        siteMonitor = "http://127.0.0.1:${toString immichPort}/";
+      };
+
       homelab.backups = {
         paths = [
           mediaLocation
@@ -556,6 +564,14 @@ in
     })
 
     (lib.mkIf (cfg.enable && nsfw.enable && nsfw.review.enable && config.host.secrets.enable) {
+      homelab.homepage-dashboard.services.${lib.removeSuffix ".${config.homelab.domain}" nsfw.review.host} =
+        {
+          name = "Immich Review";
+          description = "Immich NSFW review queue";
+          group = "Other Services";
+          icon = "https://${nsfw.review.host}/favicon.svg";
+        };
+
       systemd.services.immich-nsfw-review = {
         description = "Immich NSFW review UI";
         restartIfChanged = true;

@@ -7,6 +7,9 @@
 
 let
   cfg = config.homelab.homepage-dashboard;
+  # The dashboard reacts to what runs on the host, not to other modules'
+  # toggles: a borg job for this host, CoolerControl, Pi-hole.
+  hasBackupJob = config.services.borgbackup.jobs ? ${config.networking.hostName};
   zfsCfg = cfg.zfs;
   hasZfs = config.boot.supportedFilesystems.zfs or false;
   zfsPoolNames = lib.pipe (builtins.attrValues config.fileSystems) [
@@ -44,114 +47,6 @@ let
       [ "${config.homelab.domain}" "${homepageHost}" ]
       (builtins.readFile ./trust.html)
   );
-
-  serviceMetadata = {
-    pihole = {
-      description = "DNS filtering";
-      group = "Core Services";
-      icon = "pi-hole.png";
-      name = "Pi-hole";
-      siteMonitor = "http://127.0.0.1:8081/admin/";
-    };
-    hass = {
-      description = "Home automation";
-      group = "Automation";
-      icon = "home-assistant.png";
-      name = "Home Assistant";
-      siteMonitor = "http://127.0.0.1:8123/";
-    };
-    z2m = {
-      description = "Zigbee devices";
-      group = "Automation";
-      icon = "zigbee2mqtt.png";
-      name = "Zigbee2MQTT";
-      siteMonitor = "http://127.0.0.1:8080/";
-    };
-    coolercontrol = {
-      description = "Cooling control";
-      group = "Cooling Control";
-      icon = "mdi-fan";
-      name = "CoolerControl";
-      siteMonitor = "http://127.0.0.1:11987/";
-    };
-    paperless = {
-      description = "Document archive";
-      group = "Other Services";
-      icon = "paperless-ngx.png";
-      name = "Paperless";
-      siteMonitor = "http://127.0.0.1:28981/";
-    };
-    immich = {
-      description = "Photo and video library";
-      group = "Other Services";
-      icon = "immich.png";
-      name = "Immich";
-      siteMonitor = "http://127.0.0.1:2283/";
-    };
-    immich-review = {
-      description = "Immich NSFW review queue";
-      group = "Other Services";
-      icon = "https://${config.homelab.immich.nsfw.review.host}/favicon.svg";
-      name = "Immich Review";
-      siteMonitor = null;
-    };
-    transmission = {
-      description = "Torrent downloads (Flood UI)";
-      group = "Media";
-      icon = "transmission.png";
-      name = "Transmission";
-      siteMonitor = "http://127.0.0.1:9091/";
-    };
-    prowlarr = {
-      description = "Indexer management";
-      group = "Media";
-      icon = "prowlarr.png";
-      name = "Prowlarr";
-      siteMonitor = "http://127.0.0.1:9696/";
-    };
-    sonarr = {
-      description = "TV automation";
-      group = "Media";
-      icon = "sonarr.png";
-      name = "Sonarr";
-      siteMonitor = "http://127.0.0.1:8989/";
-    };
-    radarr = {
-      description = "Movie automation";
-      group = "Media";
-      icon = "radarr.png";
-      name = "Radarr";
-      siteMonitor = "http://127.0.0.1:7878/";
-    };
-    lidarr = {
-      description = "Music automation";
-      group = "Media";
-      icon = "lidarr.png";
-      name = "Lidarr";
-      siteMonitor = "http://127.0.0.1:8686/";
-    };
-    bazarr = {
-      description = "Subtitle automation";
-      group = "Media";
-      icon = "bazarr.png";
-      name = "Bazarr";
-      siteMonitor = "http://127.0.0.1:6767/";
-    };
-    jellyfin = {
-      description = "Media streaming";
-      group = "Media";
-      icon = "jellyfin.png";
-      name = "Jellyfin";
-      siteMonitor = "http://127.0.0.1:8096/";
-    };
-    seerr = {
-      description = "Media requests";
-      group = "Media";
-      icon = "jellyseerr.png";
-      name = "Seerr";
-      siteMonitor = "http://127.0.0.1:5055/";
-    };
-  };
 
   groupSpecs = [
     {
@@ -297,10 +192,10 @@ let
     ];
     text =
       builtins.replaceStrings [ "@jq@" ] [ "${pkgs.jq}" ] (builtins.readFile ./backup-snapshot-common.sh)
-      + lib.optionalString (!config.homelab.backups.enable) ''
+      + lib.optionalString (!hasBackupJob) ''
         write_snapshot "Disabled" "Never" "Not scheduled" "Borg backup is not enabled on this host"
       ''
-      + lib.optionalString config.homelab.backups.enable (
+      + lib.optionalString hasBackupJob (
         builtins.replaceStrings [ "@hostName@" ] [ "${config.networking.hostName}" ] (
           builtins.readFile ./backup-snapshot.sh
         )
@@ -312,7 +207,7 @@ let
     let
       prefix = lib.removeSuffix domainSuffix host;
       metadata =
-        serviceMetadata.${prefix} or {
+        cfg.services.${prefix} or {
           description = "Web service";
           group = "Other Services";
           icon = "mdi-web";
@@ -360,7 +255,7 @@ let
   customApiUrl = name: "http://127.0.0.1:${homepageStatusPortString}/${name}.json";
   homepageApiUrl = path: "http://127.0.0.1:${homepagePortString}${path}";
 
-  thermalGroups = lib.optionals config.homelab.coolercontrol.enable [
+  thermalGroups = lib.optionals config.programs.coolercontrol.enable [
     {
       Thermals = [
         {
@@ -548,6 +443,43 @@ in
   options.homelab.homepage-dashboard = {
     enable = lib.mkEnableOption "Homepage Dashboard";
 
+    services = lib.mkOption {
+      type = lib.types.attrsOf (
+        lib.types.submodule {
+          options = {
+            name = lib.mkOption {
+              type = lib.types.str;
+              description = "Card title.";
+            };
+            description = lib.mkOption {
+              type = lib.types.str;
+              description = "Card subtitle.";
+            };
+            group = lib.mkOption {
+              type = lib.types.enum serviceGroupOrder;
+              default = "Other Services";
+              description = "Dashboard group the card appears in.";
+            };
+            icon = lib.mkOption {
+              type = lib.types.str;
+              description = "Homepage icon name or URL.";
+            };
+            siteMonitor = lib.mkOption {
+              type = lib.types.nullOr lib.types.str;
+              default = null;
+              description = "Local URL Homepage polls to show the service as up or down.";
+            };
+          };
+        }
+      );
+      default = { };
+      description = ''
+        Cards for the web services behind Caddy, keyed by their subdomain
+        under homelab.domain. Each service module adds its own; a virtual
+        host without an entry gets a generic card.
+      '';
+    };
+
     zfs = {
       hiddenMountpoints = lib.mkOption {
         type = with lib.types; listOf str;
@@ -559,7 +491,7 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    services.pihole-ftl.settings.misc.dnsmasq_lines = lib.mkIf config.homelab.pihole.enable [
+    services.pihole-ftl.settings.misc.dnsmasq_lines = lib.mkIf config.services.pihole-ftl.enable [
       "address=/${trustHost}/${config.homelab.hostIPv4}"
     ];
 
@@ -571,11 +503,11 @@ in
 
     systemd.timers.homepage-dashboard-export-backup = mkSnapshotTimer "2m" "10m";
 
-    systemd.services.homepage-dashboard-export-cooling = lib.mkIf config.homelab.coolercontrol.enable (
+    systemd.services.homepage-dashboard-export-cooling = lib.mkIf config.programs.coolercontrol.enable (
       mkSnapshotService "Export Homepage cooling snapshot" coolingSnapshotScript { }
     );
 
-    systemd.timers.homepage-dashboard-export-cooling = lib.mkIf config.homelab.coolercontrol.enable (
+    systemd.timers.homepage-dashboard-export-cooling = lib.mkIf config.programs.coolercontrol.enable (
       mkSnapshotTimer "90s" "1m"
     );
 

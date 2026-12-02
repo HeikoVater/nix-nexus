@@ -118,6 +118,14 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    homelab.homepage-dashboard.services.z2m = {
+      name = "Zigbee2MQTT";
+      description = "Zigbee devices";
+      group = "Automation";
+      icon = "zigbee2mqtt.png";
+      siteMonitor = "http://127.0.0.1:${toString cfg.frontendPort}/";
+    };
+
     homelab.backups = {
       paths = [ "/var/lib/zigbee2mqtt" ];
       stopUnits = [ "zigbee2mqtt.service" ];

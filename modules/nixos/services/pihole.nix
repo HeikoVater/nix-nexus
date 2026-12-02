@@ -8,6 +8,7 @@
 let
   cfg = config.homelab.pihole;
   piholeHost = "pihole.${config.homelab.domain}";
+  webPort = 8081;
   envFile = "/run/pihole-ftl.env";
   proxiedHosts = lib.pipe config.services.caddy.virtualHosts [
     builtins.attrNames
@@ -26,6 +27,14 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    homelab.homepage-dashboard.services.pihole = {
+      name = "Pi-hole";
+      description = "DNS filtering";
+      group = "Core Services";
+      icon = "pi-hole.png";
+      siteMonitor = "http://127.0.0.1:${toString webPort}/admin/";
+    };
+
     homelab.backups = {
       paths = [
         "/etc/pihole"
@@ -94,13 +103,13 @@ in
     services.pihole-web = {
       enable = true;
       hostName = piholeHost;
-      ports = [ "127.0.0.1:8081" ];
+      ports = [ "127.0.0.1:${toString webPort}" ];
     };
 
     services.caddy.virtualHosts."${piholeHost}" = {
       extraConfig = ''
         tls internal
-        reverse_proxy localhost:8081
+        reverse_proxy localhost:${toString webPort}
       '';
     };
 

@@ -75,6 +75,14 @@ in
       chmodBin = lib.getExe' pkgs.coreutils "chmod";
     in
     {
+      homelab.homepage-dashboard.services.paperless = {
+        name = "Paperless";
+        description = "Document archive";
+        group = "Other Services";
+        icon = "paperless-ngx.png";
+        siteMonitor = "http://127.0.0.1:${toString paperlessPort}/";
+      };
+
       homelab.backups = {
         paths = [
           storageRoot

@@ -20,6 +20,17 @@
   "homelab.home-assistant.requireExistingConfig" = "boolean";
   "homelab.home-assistant.settings" = "attribute set";
   "homelab.homepage-dashboard.enable" = "boolean";
+  "homelab.homepage-dashboard.services" = "attribute set of (submodule)";
+  "homelab.homepage-dashboard.services.<name>._module.args" = "lazy attribute set of raw value";
+  "homelab.homepage-dashboard.services.<name>._module.check" = "boolean";
+  "homelab.homepage-dashboard.services.<name>._module.freeformType" = "null or optionType";
+  "homelab.homepage-dashboard.services.<name>._module.specialArgs" = "unspecified value";
+  "homelab.homepage-dashboard.services.<name>.description" = "string";
+  "homelab.homepage-dashboard.services.<name>.group" =
+    "one of \"Core Services\", \"Automation\", \"Cooling Control\", \"Thermals\", \"ZFS Summary\", \"Datasets\", \"Operations\", \"Media\", \"Other Services\"";
+  "homelab.homepage-dashboard.services.<name>.icon" = "string";
+  "homelab.homepage-dashboard.services.<name>.name" = "string";
+  "homelab.homepage-dashboard.services.<name>.siteMonitor" = "null or string";
   "homelab.homepage-dashboard.zfs.hiddenMountpoints" = "list of string";
   "homelab.hostIPv4" = "null or string";
   "homelab.immich.enable" = "boolean";

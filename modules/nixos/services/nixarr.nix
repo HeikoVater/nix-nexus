@@ -182,6 +182,57 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    homelab.homepage-dashboard.services = lib.mapAttrs (_: card: card // { group = "Media"; }) {
+      transmission = {
+        name = "Transmission";
+        description = "Torrent downloads (Flood UI)";
+        icon = "transmission.png";
+        siteMonitor = "http://127.0.0.1:${toString config.nixarr.transmission.uiPort}/";
+      };
+      prowlarr = {
+        name = "Prowlarr";
+        description = "Indexer management";
+        icon = "prowlarr.png";
+        siteMonitor = "http://127.0.0.1:${toString config.nixarr.prowlarr.port}/";
+      };
+      sonarr = {
+        name = "Sonarr";
+        description = "TV automation";
+        icon = "sonarr.png";
+        siteMonitor = "http://127.0.0.1:${toString config.nixarr.sonarr.port}/";
+      };
+      radarr = {
+        name = "Radarr";
+        description = "Movie automation";
+        icon = "radarr.png";
+        siteMonitor = "http://127.0.0.1:${toString config.nixarr.radarr.port}/";
+      };
+      lidarr = {
+        name = "Lidarr";
+        description = "Music automation";
+        icon = "lidarr.png";
+        siteMonitor = "http://127.0.0.1:${toString config.nixarr.lidarr.port}/";
+      };
+      bazarr = {
+        name = "Bazarr";
+        description = "Subtitle automation";
+        icon = "bazarr.png";
+        siteMonitor = "http://127.0.0.1:${toString config.nixarr.bazarr.port}/";
+      };
+      jellyfin = {
+        name = "Jellyfin";
+        description = "Media streaming";
+        icon = "jellyfin.png";
+        siteMonitor = "http://127.0.0.1:${toString config.nixarr.jellyfin.port}/";
+      };
+      seerr = {
+        name = "Seerr";
+        description = "Media requests";
+        icon = "jellyseerr.png";
+        siteMonitor = "http://127.0.0.1:${toString config.nixarr.seerr.port}/";
+      };
+    };
+
     homelab.backups = {
       paths = [ (toString cfg.stateDir) ];
       stopUnits = map (name: "${name}.service") (
