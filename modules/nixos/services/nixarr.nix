@@ -182,6 +182,8 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    host.impermanence.dataPaths."homelab.nixarr.mediaDir" = toString cfg.mediaDir;
+
     homelab.homepage-dashboard.services = lib.mapAttrs (_: card: card // { group = "Media"; }) {
       transmission = {
         name = "Transmission";

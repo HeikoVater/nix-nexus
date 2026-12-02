@@ -75,6 +75,8 @@ in
       chmodBin = lib.getExe' pkgs.coreutils "chmod";
     in
     {
+      host.impermanence.dataPaths."homelab.paperless.storageRoot" = storageRoot;
+
       homelab.homepage-dashboard.services.paperless = {
         name = "Paperless";
         description = "Document archive";

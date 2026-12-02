@@ -93,6 +93,7 @@
   "homelab.zigbee2mqtt.settings" = "attribute set";
   "host.auto-upgrade.enable" = "boolean";
   "host.auto-upgrade.flake" = "string";
+  "host.impermanence.dataPaths" = "attribute set of string";
   "host.impermanence.directories" = "list of (string or attribute set of string)";
   "host.impermanence.enable" = "boolean";
   "host.impermanence.rootSize" = "string";
@@ -102,6 +103,7 @@
   "host.secrets.enable" = "boolean";
   "host.zfs.arcMax" = "null or (positive integer, meaning >0)";
   "host.zfs.enable" = "boolean";
+  "host.zfs.nativeMountpoints" = "list of string";
   "services.comfyui.createUser" = "boolean";
   "services.comfyui.dataDir" = "absolute path";
   "services.comfyui.declarativeNodes" = "list of (submodule)";

@@ -410,6 +410,8 @@ in
     }
 
     (lib.mkIf cfg.enable {
+      host.impermanence.dataPaths."homelab.immich.mediaLocation" = mediaLocation;
+
       homelab.homepage-dashboard.services.immich = {
         name = "Immich";
         description = "Photo and video library";

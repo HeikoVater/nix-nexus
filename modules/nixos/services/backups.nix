@@ -74,6 +74,8 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    host.impermanence.dataPaths."homelab.backups.repo" = cfg.repo;
+
     sops.secrets.borg_passphrase = { };
 
     # ─── BorgBackup ───────────────────────────────────────────────

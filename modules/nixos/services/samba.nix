@@ -44,6 +44,8 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    host.impermanence.dataPaths."homelab.samba.sharePath" = sharePath;
+
     host.impermanence.directories = [ "/var/lib/samba" ];
 
     sops.secrets.${secretName}.restartUnits = [ "samba-smbd.service" ];

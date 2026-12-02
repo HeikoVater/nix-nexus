@@ -35,6 +35,18 @@ let
     ]
     ++ cfg.directories
   );
+  isBelow = root: path: path == root || lib.hasPrefix "${lib.removeSuffix "/" root}/" path;
+  # Where data survives a reboot: persisted directories, filesystems other
+  # than the tmpfs root, and pool roots ZFS mounts itself.
+  durableRoots =
+    map persistedDirectoryPath persistedDirectories
+    ++ lib.attrNames (
+      lib.filterAttrs (path: fs: path != "/" && fs.fsType != "tmpfs") config.fileSystems
+    )
+    ++ config.host.zfs.nativeMountpoints;
+  lostDataPaths = lib.filterAttrs (
+    _: path: !(lib.any (root: isBelow root path) durableRoots)
+  ) cfg.dataPaths;
   persistedDirectoryMountUnits = lib.unique (
     map (entry: "${utils.escapeSystemdPath (persistedDirectoryPath entry)}.mount") persistedDirectories
   );
@@ -69,6 +81,20 @@ in
       description = "Maximum size of the tmpfs root (tmpfs `size=` syntax).";
     };
 
+    dataPaths = lib.mkOption {
+      type = lib.types.attrsOf lib.types.str;
+      default = { };
+      example = {
+        "homelab.immich.mediaLocation" = "/tank/safe/immich";
+      };
+      description = ''
+        Where enabled features keep data, keyed by the option that sets the
+        path. On an impermanent host each must be inside a persisted
+        directory or on a filesystem other than the tmpfs root; otherwise
+        evaluation fails and names the option. Modules add their paths.
+      '';
+    };
+
     users = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [ ];
@@ -96,7 +122,15 @@ in
         [
           "/persist"
           "/nix"
-        ];
+        ]
+      ++ lib.mapAttrsToList (option: path: {
+        assertion = false;
+        message = ''
+          ${option} = "${path}" is on the tmpfs root, so its data would be lost
+          at every reboot. Point it at a disk filesystem, or add a dataset for
+          it to the host's disk layout.
+        '';
+      }) lostDataPaths;
 
     # ─── Filesystems ────────────────────────────────────────────
     # Root is a tmpfs, wiped every reboot. /persist and /nix come from the

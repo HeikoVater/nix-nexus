@@ -43,6 +43,14 @@ in
       description = "ZFS support, scheduled scrub, trim, and snapshots.";
     };
 
+    nativeMountpoints = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      readOnly = true;
+      default = lib.filter (root: root != null) (map nativeRoot (lib.attrValues pools));
+      defaultText = lib.literalMD "the `rootFsOptions.mountpoint` of each disko pool";
+      description = "Pool roots that ZFS mounts itself (not through fileSystems).";
+    };
+
     arcMax = lib.mkOption {
       type = lib.types.nullOr lib.types.ints.positive;
       default = null;
