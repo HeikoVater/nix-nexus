@@ -272,6 +272,10 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    # Streaming needs the graphical session and PipeWire.
+    workstation.display.enable = lib.mkDefault true;
+    workstation.audio.enable = lib.mkDefault true;
+
     assertions = [
       {
         assertion = config.workstation.display.enable;

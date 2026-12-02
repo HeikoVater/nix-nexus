@@ -75,6 +75,8 @@ in
       chmodBin = lib.getExe' pkgs.coreutils "chmod";
     in
     {
+      homelab.samba.enable = lib.mkIf cfg.sambaShare.enable (lib.mkDefault true);
+
       host.impermanence.dataPaths."homelab.paperless.storageRoot" = storageRoot;
 
       homelab.homepage-dashboard.services.paperless = {

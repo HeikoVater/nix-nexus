@@ -381,6 +381,9 @@ in
 
   config = lib.mkMerge [
     {
+      # The NSFW guard works on an Immich instance on this host.
+      homelab.immich.enable = lib.mkIf nsfw.enable (lib.mkDefault true);
+
       assertions = [
         {
           assertion = !nsfw.enable || cfg.enable;

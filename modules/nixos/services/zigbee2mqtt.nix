@@ -118,6 +118,9 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    # Zigbee2MQTT talks to the local broker.
+    homelab.mosquitto.enable = lib.mkDefault true;
+
     homelab.homepage-dashboard.services.z2m = {
       name = "Zigbee2MQTT";
       description = "Zigbee devices";
