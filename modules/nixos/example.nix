@@ -38,5 +38,21 @@ in
     #     reverse_proxy localhost:8080
     #   '';
     # };
+
+    # Everything else the service needs is declared here too, so enabling
+    # it is enough (see "Contribution options" in AGENTS.md):
+    # sops.secrets.example_api_key.restartUnits = [ "example.service" ];
+    # host.impermanence.directories = [ "/var/lib/example" ];
+    # host.impermanence.dataPaths."homelab.example.dataDir" = cfg.dataDir;
+    # homelab.backups = {
+    #   paths = [ "/var/lib/example" ];
+    #   stopUnits = [ "example.service" ];
+    # };
+    # homelab.homepage-dashboard.services.example = {
+    #   name = "Example";
+    #   description = "Example service";
+    #   icon = "mdi-web";
+    #   siteMonitor = "http://127.0.0.1:8080/";
+    # };
   };
 }

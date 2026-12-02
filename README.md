@@ -9,13 +9,19 @@ with CI validation, and each host rebuilds declaratively from the repo.
 
 ```
 .
-├── flake.nix                           # Flake entry point, all inputs and host definitions
+├── flake.nix                           # Flake entry point: inputs, hosts, standalone Home Manager
 ├── .envrc                              # Direnv -- activates devShell, installs pre-commit hooks
-├── .github/workflows/ci.yml           # CI -- runs on every PR to main
+├── .github/workflows/ci.yml           # CI -- `nix flake check` on develop/main pushes and PRs
+├── checks/                             # Flake checks: evaluation, snapshots, module boundaries
+│   ├── default.nix                     # Check definitions (wired into `nix flake check`)
+│   ├── snapshots/<name>.nix            # Pinned safety-critical facts per configuration
+│   └── update-snapshots.sh             # Regenerate snapshots after an intended change
+├── certs/                              # Extra CA certificates trusted by every host
 ├── RESTORE.md                          # Borg + PostgreSQL + ZFS restore runbook
 ├── SERVER_SETUP.md                     # Server installation guide
 ├── WORKSTATION_SETUP.md                # Workstation installation guide
 ├── hosts/
+│   ├── common.nix                      # Defaults for every host family
 │   ├── servers/
 │   │   ├── common.nix                  # Shared server defaults
 │   │   ├── example/                    # Example server host
@@ -29,7 +35,10 @@ with CI validation, and each host rebuilds declaratively from the repo.
 │       ├── example/                    # Example WSL host
 │       └── <hostname>/                 # Concrete WSL host
 ├── home/
-│   ├── <username>/                     # Per-user Home Manager config
+│   ├── common.nix                      # Home Manager policy for every user
+│   ├── switch.sh                       # Switch a standalone Home Manager configuration
+│   ├── <username>/                     # Per-user configuration
+│   │   ├── account.nix                 # NixOS module: account, SSH key, password secret
 │   │   ├── base.nix                    # Identity, locale, shared Stylix
 │   │   ├── headless.nix                # CLI/TUI profile
 │   │   └── workstation.nix             # GUI profile
@@ -165,20 +174,37 @@ commit:
 
 ### CI (GitHub Actions)
 
-Every PR to `main` runs:
-1. `nix fmt -- --check` -- formatting gate
-2. `nix flake check` -- schema validation
-3. `nix eval` for **every** host -- deep evaluation
+Every push to `develop` or `main` and every pull request runs one command,
+`nix flake check -L`. It covers:
+- the pre-commit hooks above, on all files (formatting included);
+- evaluation of every host, the example templates, the standalone Home
+  Manager configurations, and every disk layout's install script;
+- the snapshots in `checks/snapshots/` (persisted paths, filesystems, ZFS,
+  backups, firewall, Caddy, secrets, users, Home Manager toggles and
+  packages, and the repo's option names);
+- the module boundary rules in `checks/boundaries.sh`.
 
-Adding a new host to `flake.nix` automatically includes it in CI.
+Adding a host to `flake.nix` automatically includes it in all of these.
 
 ### Local validation
 
 ```sh
 nix fmt                                  # format all Nix files
-nix flake check                          # validate flake schema
-nix eval .#nixosConfigurations.<host>.config.system.build.toplevel --apply 'x: "ok"'  # deep eval
+nix flake check                          # everything CI runs (~1-2 min)
+checks/update-snapshots.sh               # after an intended change; review git diff checks/
 nixos-rebuild build --flake .#<host>     # full build without switching
+```
+
+When a snapshot check fails, it prints a diff of what changed. If the change
+is intended, run `checks/update-snapshots.sh` and commit the updated files.
+
+## Standalone Home Manager
+
+Machines without NixOS use the same Home Manager profile from this flake:
+
+```sh
+home/switch.sh            # switches .#homeConfigurations."<user>@<system>"
+home/switch.sh -b backup  # extra arguments go to `home-manager switch`
 ```
 
 ## Deployment

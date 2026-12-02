@@ -41,15 +41,26 @@ such as simple WSL setups that intentionally avoid secrets.
 ```
 flake.nix                 Entry point. Defines inputs (nixpkgs, home-manager,
                            stylix, sops-nix, disko, impermanence, nvf,
-                           git-hooks) and
-                           all NixOS host configurations.
+                           git-hooks), all NixOS host configurations, and the
+                           standalone Home Manager configurations
+                           (homeConfigurations."<user>@<system>").
 .envrc                    Direnv config -- activates devShell and installs
                            pre-commit hooks automatically.
-.github/workflows/ci.yml  GitHub Actions CI -- runs on every PR to main.
+.github/workflows/ci.yml  GitHub Actions CI -- `nix flake check -L` on pushes to
+                           develop/main and on every PR.
+checks/                   Flake checks (x86_64-linux), all run by `nix flake check`.
+  default.nix             Evaluation of every configuration, snapshots, boundaries.
+  snapshot.nix            Which facts a snapshot pins.
+  snapshots/<name>.nix    Pinned facts per host/home config, plus options.nix.
+  update-snapshots.sh     Regenerate snapshots after an intended change.
+  boundaries.sh           Grep-based module boundary rules.
+certs/                    Extra CA certificates trusted by every host.
 RESTORE.md                Borg + PostgreSQL + ZFS restore runbook.
 SERVER_SETUP.md           Installation guide for server hosts.
 WORKSTATION_SETUP.md      Installation guide for workstation hosts.
 
+hosts/common.nix          Defaults for every host family (time zone, locales,
+                           Home Manager wiring, default sops file).
 hosts/servers/            Server host family.
   common.nix              Shared server defaults.
   example/                Example server host.
@@ -66,14 +77,18 @@ hosts/wsl/                WSL host family.
   <hostname>/             Concrete WSL host.
 
 home/common.nix           Repo-wide Home Manager policy shared by all users.
-home/<username>/          Per-user Home Manager configuration.
+home/switch.sh            Switch a standalone Home Manager configuration.
+home/<username>/          Per-user configuration.
+  account.nix             NixOS module (not Home Manager): the account, SSH
+                           key, password secret, persisted home.
   base.nix                Identity, locale, and per-user shared config.
   headless.nix            CLI/TUI profile for servers, WSL, or remote hosts.
   workstation.nix         GUI profile layered on top of headless.
 home/example/             Example user for reference.
 
 modules/nixos/            NixOS module tree.
-  host/                   Host management and persistence modules.
+  host/                   Host management: impermanence, ZFS, secrets, nh,
+                           auto-upgrade.
   services/               Homelab and always-on service modules.
   workstation/            Desktop/laptop system feature modules.
   example.nix             Example NixOS module for reference.
@@ -104,13 +119,17 @@ They run on every commit:
 
 ### CI (GitHub Actions)
 
-Every PR to `main` runs these checks:
-1. `nix fmt -- --check` -- formatting gate
-2. `nix flake check` -- schema validation
-3. `nix eval` for **every** host in `nixosConfigurations` -- deep evaluation
+Every push to `develop` or `main` and every PR runs `nix flake check -L`,
+which covers (see `checks/default.nix`):
+1. the pre-commit hooks on all files, formatting included;
+2. evaluation of every host, the example templates, the standalone Home
+   Manager configurations, and every disko layout's install script;
+3. the snapshots in `checks/snapshots/`: persisted paths, filesystems, ZFS,
+   disko pools, backups, firewall, Caddy, sops secrets, users, Home Manager
+   toggles/packages/files, and the repo's option names and types;
+4. the module boundary rules in `checks/boundaries.sh`.
 
-CI evaluates all hosts dynamically, so adding a new host to `flake.nix`
-automatically includes it in CI.
+Hosts are found dynamically, so adding a host to `flake.nix` includes it.
 
 ### Local validation
 
@@ -118,15 +137,17 @@ automatically includes it in CI.
 # Format all Nix files
 nix fmt
 
-# Inspect flake outputs
-nix flake show
-
-# Quick sanity check -- verifies flake schema and output types
+# Everything CI runs: one command, pass or fail (~1-2 min warm)
 nix flake check
 
-# Deep evaluation of a specific host
-nix eval .#nixosConfigurations.<hostname>.config.system.build.toplevel --apply 'x: "ok"'
+# After an intended configuration change: regenerate the snapshots, then
+# review `git diff checks/snapshots` and commit them with the change
+checks/update-snapshots.sh
 ```
+
+A failing snapshot prints a diff of the changed facts. Treat unexpected
+lines (a persisted path, backup path, port, or secret owner that changed)
+as a bug, not as something to regenerate away.
 
 ### Deployment
 
@@ -140,13 +161,22 @@ nixos-rebuild switch --flake github:<org>/<repo>
 
 ## Impermanence
 
-Only hosts that enable `host.impermanence.enable` use a tmpfs root that is
-wiped on reboot. Their surviving paths are declared in
-`modules/nixos/host/impermanence.nix` and bind-mounted from `/persist`.
+Only hosts that enable `host.impermanence.enable` (every server) use a tmpfs
+root that is wiped on reboot. The module sets up the tmpfs root and the
+early `/persist` and `/nix` mounts; the host's disk layout must provide
+those two filesystems (see `hosts/servers/example/disko.nix`). ZFS support
+(`host.zfs`) turns on automatically when the layout declares a pool.
 
-**Rule: when adding a service that stores state to an impermanent host, you
-must persist it.** Add the path to `modules/nixos/host/impermanence.nix` or
-the state will be lost on reboot.
+**Rule: a module that stores state persists it itself**, inside its own
+`mkIf`:
+- state directories: `host.impermanence.directories = [ ... ];`
+- data on larger storage (media, documents, repositories):
+  `host.impermanence.dataPaths."<option that sets the path>" = path;`.
+  Evaluation fails if such a path would land on the tmpfs root.
+- user homes: `host.impermanence.users = [ "<user>" ];` in
+  `home/<user>/account.nix`.
+
+The snapshot check shows every change to the persisted set.
 
 ## Module Conventions
 
@@ -171,6 +201,28 @@ Every NixOS module follows the same pattern:
    their native ports instead of going through Caddy.
 
 See `modules/nixos/example.nix` for the full template.
+
+### Contribution options
+
+Collecting modules declare an option, and each feature adds its own entries
+inside its `mkIf`. A service module therefore holds everything about that
+service, and the collecting modules never name individual services (enforced
+by `checks/boundaries.sh`):
+
+| What | Option | Collected by |
+|---|---|---|
+| Persisted state, data paths, user homes | `host.impermanence.{directories,dataPaths,users}` | `host/impermanence.nix` |
+| Host secrets | `sops.secrets.<name>` (upstream option) | `host/secrets.nix` (assertion) |
+| Backups | `homelab.backups.{paths,stopUnits,postgresDatabases}` | `services/backups.nix` |
+| Dashboard card | `homelab.homepage-dashboard.services.<subdomain>` | `services/homepage-dashboard/` |
+
+A feature that needs another one enables it with `lib.mkDefault true` and
+keeps an assertion for the case where someone disables it explicitly.
+
+A module with helper files (scripts, assets) is a directory
+`<name>/default.nix` with the files next to it. Scripts are read with
+`builtins.readFile` and get Nix values through `@name@` placeholders and
+`builtins.replaceStrings`.
 
 ### Home Manager modules
 
@@ -199,12 +251,11 @@ that emit `dconf.settings`. It gates the current set --
 `stylix.targets.gtk`, `stylix.targets.gnome`, `stylix.targets.eog`, and
 `stylix.targets."gnome-text-editor"` -- from `user.profile.kind`.
 
-Host-family common modules should set `user.profile.kind` through
-`home-manager.sharedModules`: `hosts/workstations/common.nix` uses
-`"workstation"`, while `hosts/servers/common.nix` and `hosts/wsl/common.nix`
-use `"headless"`. The fallback default in `home/common.nix` remains
-`"headless"`, which keeps standalone Home Manager profiles safe unless they
-explicitly override it. Browser-facing homelab web UIs do not use the server's
+`hosts/common.nix` sets `user.profile.kind` for every user through
+`home-manager.sharedModules`: `"workstation"` on hosts with
+`workstation.display.enable`, `"headless"` everywhere else. The fallback
+default in `home/common.nix` remains `"headless"`, which keeps standalone
+Home Manager profiles safe unless they explicitly override it. Browser-facing homelab web UIs do not use the server's
 local `dconf` state; they are themed by the client browser.
 
 If you add or re-enable Home Manager GUI theming that writes `dconf.settings`,
@@ -230,8 +281,13 @@ Rules:
   Nix store.
 - **Never commit unencrypted secrets.**
 - `sops` commands require confirmation.
-- Host secrets are declared in `modules/nixos/host/secrets.nix`, conditionally
-  based on which services are enabled.
+- Each module declares the host secrets it uses (`sops.secrets.<name>`)
+  inside its own `mkIf`; `modules/nixos/host/secrets.nix` holds the generic
+  sops settings and fails evaluation when secrets are declared on a host
+  without `host.secrets.enable`. Hosts never declare `sops.secrets`
+  (`checks/boundaries.sh`); user passwords live in `home/<user>/account.nix`.
+- A host's secrets file defaults to `secrets/hosts/<hostname>.yaml`
+  (`hosts/common.nix`).
 - To inject a host secret into a service config file, use a
   `systemd.services.<name>.preStart` script.
 - Edit host secrets with `sops secrets/hosts/<hostname>.yaml`.
@@ -248,36 +304,41 @@ formats.
 
 ### Add a new host
 
-1. Create `hosts/servers/<hostname>/`, `hosts/workstations/<hostname>/`, or
-   `hosts/wsl/<hostname>/` with the appropriate files for that host family
-   (see the matching `example/` directory).
+1. Copy the matching template (`hosts/servers/example/`,
+   `hosts/workstations/example/`, or `hosts/wsl/example/`) to
+   `hosts/<family>/<hostname>/`; its header lists what to fill in. Servers
+   set their disk in `disko.nix`.
 2. Add the host to `flake.nix` under `nixosConfigurations`.
-3. If the host uses `host.secrets.enable`, add the host's age key to
-   `.sops.yaml` and create `secrets/hosts/<hostname>.yaml`.
-4. CI will automatically evaluate the new host on the next PR.
+3. If the host uses `host.secrets.enable` (servers and workstations do), add
+   the host's age key to `.sops.yaml` and create
+   `secrets/hosts/<hostname>.yaml` with the secrets its features declare.
+4. Run `checks/update-snapshots.sh` to add its snapshot, then
+   `nix flake check`.
 
 ### Add a new user
 
-1. Create `home/<username>/base.nix`, `headless.nix`, and optionally `workstation.nix`
-   (see `home/example/` for the template).
-2. Reference it from the host config:
-   `home-manager.users.<username> = import ../../home/<username>/headless.nix;`
-   or `../../home/<username>/workstation.nix` for GUI hosts.
-3. Add user secrets if needed: `secrets/users/<username>.yaml`.
+1. Copy `home/example/` to `home/<username>/` (`account.nix`, `base.nix`,
+   `headless.nix`, `workstation.nix`) and fill in the name and SSH key.
+2. In each host: import `../../../home/<username>/account.nix` and set
+   `home-manager.users.<username>.imports = [ ../../../home/<username>/headless.nix ];`
+   (or `workstation.nix` on graphical hosts).
+3. Add `<username>_password_hash` to each host's sops file, and user secrets
+   if needed: `secrets/users/<username>.yaml`.
 
 ### Add a new NixOS service module
 
-1. Create `modules/nixos/services/<service>.nix` following the existing pattern
-   (option + mkIf + localhost binding/Caddy virtualHost if it has a web UI).
+1. Create `modules/nixos/services/<service>.nix` (or `<service>/default.nix`
+   with helper files) following the existing pattern: option, `mkIf`,
+   localhost binding plus Caddy virtualHost if it has a web UI. Inside the
+   `mkIf`, declare what the service needs (see "Contribution options"):
+   `sops.secrets`, `host.impermanence.directories`/`dataPaths`,
+   `homelab.backups.*`, and `homelab.homepage-dashboard.services.<subdomain>`.
    See `modules/nixos/example.nix`.
 2. Add the import to `modules/nixos/services/default.nix`.
-3. Add the toggle `homelab.<service>.enable = true;` in the host's `default.nix`.
-4. If the service needs secrets, add them to `secrets/hosts/<hostname>.yaml`
-   (via sops) and declare them conditionally in `modules/nixos/host/secrets.nix`.
-5. **If the service stores state**, add it to `modules/nixos/host/impermanence.nix`
-   (conditionally on the service being enabled).
-6. If it has persistent state worth backing up, add its data path to the
-   BorgBackup job in `modules/nixos/services/backups.nix`.
+3. Add the toggle `homelab.<service>.enable = true;` in the host's `default.nix`,
+   and its secrets to `secrets/hosts/<hostname>.yaml` (via sops).
+4. Run `checks/update-snapshots.sh` and check that the diff shows the
+   persisted paths, backups, ports, and secrets you expect.
 
 ### Add a new Home Manager module
 
@@ -291,7 +352,8 @@ formats.
 ### Add a host secret
 
 1. Run `sops secrets/hosts/<hostname>.yaml` and add the key/value.
-2. Declare it in `modules/nixos/host/secrets.nix` (conditionally if tied to a service).
+2. Declare it in the module that uses it, inside its `mkIf`:
+   `sops.secrets.<name> = { owner = ...; restartUnits = [ ... ]; };`
 3. Reference `config.sops.secrets.<name>.path` where needed.
 
 ### Add a user secret

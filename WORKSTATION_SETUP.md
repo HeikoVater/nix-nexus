@@ -115,14 +115,10 @@ Then update:
 2. `flake.nix` -- add the host under `nixosConfigurations`
 3. `secrets/hosts/<hostname>.yaml` if the host uses `sops-nix`
 
-At minimum, make sure the host config sets:
-
-- `networking.hostName = hostname;`
-- the correct Home Manager import (`home/<username>/workstation.nix` or
-  `headless.nix`)
-- the user account definition
-- `sops.defaultSopsFile = ../../../secrets/hosts/<hostname>.yaml;` when using
-  host secrets
+The template's header lists what to replace. It imports
+`home/<username>/account.nix` for the user account and the user's
+`workstation.nix` Home Manager profile. Host secrets are read from
+`secrets/hosts/<hostname>.yaml` by default.
 
 ---
 

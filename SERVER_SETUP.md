@@ -113,23 +113,18 @@ cp -r /tmp/nix-nexus/hosts/servers/example \
 
 Then update at least:
 
-1. `hosts/servers/<hostname>/default.nix`
+1. `hosts/servers/<hostname>/default.nix` -- the template's header lists
+   what to replace; the user comes from `home/<username>/account.nix`
 2. `hosts/servers/<hostname>/hardware-configuration.nix`
-3. `flake.nix` -- add the host under `nixosConfigurations`
-4. `secrets/hosts/<hostname>.yaml` if the host uses `sops-nix`
-5. `hosts/servers/<hostname>/disko.nix` if the host uses Disko
+3. `hosts/servers/<hostname>/disko.nix` -- the disk ID (below)
+4. `flake.nix` -- add the host under `nixosConfigurations`
+5. `secrets/hosts/<hostname>.yaml` -- the default sops file for the host
 
-At minimum, make sure the host config sets:
-
-- `networking.hostName = hostname;`
-- a declarative wheel user plus matching `home-manager.users.<username>`
-- `sops.defaultSopsFile = ../../../secrets/hosts/<hostname>.yaml;`
-- `sops.secrets.<username>_password_hash.neededForUsers = true;`
-
-This repo does not ship a one-size-fits-all server `disko.nix` because disk
-counts, pool layouts, and mount strategy vary by host. If you want a
-declarative Disko layout, copy a similar host's `disko.nix` first and then
-adapt its device paths and pool layout to this machine.
+The template's `disko.nix` is a single-disk layout: an EFI partition and a
+ZFS pool with `/nix` and `/persist`. The root is a tmpfs set up by
+`host.impermanence`, and ZFS maintenance comes from `host.zfs`. For more
+disks or a separate data pool, adapt `hosts/servers/mu/disko.nix` instead.
+`nix flake check` evaluates the layout and its install script.
 
 Identify the real disk IDs for the target machine:
 
@@ -217,6 +212,8 @@ git add flake.lock
 
 ZFS embeds the host ID when creating pools. It must match
 `networking.hostId` in your host config, or pools will not import after reboot.
+`host.zfs` derives a default from the hostname, so there is nothing to pick;
+set `networking.hostId` explicitly only for pools created with another ID.
 
 Read the configured value from the flake and write it into the live ISO:
 
@@ -296,6 +293,11 @@ sudo chmod 700 /mnt/persist/home/<username>/.ssh
 ```
 
 Repeat for each user defined on this host.
+
+Each user listed in `host.impermanence.users` (their `account.nix` adds
+them) gets `/home/<username>` bind-mounted from here. A running system
+creates a missing directory at activation; creating it now keeps the first
+boot safe.
 
 ---
 
@@ -530,8 +532,8 @@ Local validation:
 
 ```sh
 nix fmt                                  # format all Nix files
-nix flake check                          # validate flake schema
-nix eval .#nixosConfigurations.<hostname>.config.system.build.toplevel --apply 'x: "ok"'
+nix flake check                          # everything CI runs
+checks/update-snapshots.sh               # after an intended change; review git diff checks/
 ```
 
 ---
