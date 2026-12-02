@@ -45,6 +45,12 @@ let
 
   standaloneHomes = self.homeConfigurations;
 
+  # Hosts with a disko layout also have their install script instantiated,
+  # so a broken layout fails here rather than on the installer.
+  diskLayouts = lib.filterAttrs (_: host: host.config.system.build ? diskoScript) (
+    self.nixosConfigurations // lib.mapAttrs' (name: lib.nameValuePair "example ${name}") exampleHosts
+  );
+
   # name -> derivation whose instantiation proves the configuration evaluates.
   configurations =
     lib.mapAttrs' (
@@ -58,7 +64,10 @@ let
     ) exampleHomes
     // lib.mapAttrs' (
       name: home: lib.nameValuePair "standalone home ${name}" home.activationPackage
-    ) standaloneHomes;
+    ) standaloneHomes
+    // lib.mapAttrs' (
+      name: host: lib.nameValuePair "disk layout ${name}" host.config.system.build.diskoScript
+    ) diskLayouts;
   snapshot = import ./snapshot.nix { inherit lib; };
   pretty = lib.generators.toPretty { multiline = true; };
 
@@ -113,8 +122,9 @@ let
   '';
 in
 {
-  # Instantiates every host, example template, and standalone home
-  # configuration. A failure names the configuration in its error trace.
+  # Instantiates every host, example template, standalone home
+  # configuration, and disk layout. A failure names the configuration in its
+  # error trace.
   eval = pkgs.writeText "evaluated-configurations" (
     lib.concatLines (
       lib.mapAttrsToList (
