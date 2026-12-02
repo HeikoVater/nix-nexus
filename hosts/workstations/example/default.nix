@@ -1,10 +1,15 @@
 # Example workstation configuration.
-# Copy this directory to hosts/workstations/<hostname>/ and customize.
-# Replace all occurrences of "example" with your hostname/username.
+# To add a workstation:
+#   1. Copy this directory to hosts/workstations/<hostname>/ and replace
+#      "example" with the hostname and username.
+#   2. Replace hardware-configuration.nix with the generated one.
+#   3. Add the host to nixosConfigurations in flake.nix.
+#   4. Create secrets/hosts/<hostname>.yaml with sops (see
+#      WORKSTATION_SETUP.md).
+# Workstations get the display, audio, host secrets, NetworkManager, and the
+# workstation Home Manager profile from ../common.nix.
 {
   hostname,
-  pkgs,
-  config,
   ...
 }:
 
@@ -12,22 +17,20 @@
   imports = [
     ../common.nix
     ./hardware-configuration.nix
+    ../../../home/example/account.nix
   ];
 
   # ═══════════════════════════════════════════════════════════════════
   #  Home Manager
   # ═══════════════════════════════════════════════════════════════════
-  # home-manager.users.example = {
-  #   ...
-  # }:
-  # {
-  #   imports = [ ../../../home/example/workstation.nix ];
-  #
-  #   user.cli.sops-menu = {
-  #     enable = true;
-  #     secretsFile = ../../../secrets/users/example.yaml;
-  #   };
-  # };
+  home-manager.users.example = {
+    imports = [ ../../../home/example/workstation.nix ];
+
+    # user.cli.sops-menu = {
+    #   enable = true;
+    #   secretsFile = ../../../secrets/users/example.yaml;
+    # };
+  };
 
   # ═══════════════════════════════════════════════════════════════════
   #  Workstation Features
@@ -40,18 +43,7 @@
   # ═══════════════════════════════════════════════════════════════════
   networking.hostName = hostname;
 
-  # users.users.example = {
-  #   isNormalUser = true;
-  #   shell = pkgs.zsh;
-  #   extraGroups = [ "wheel" "networkmanager" ];
-  #   hashedPasswordFile = config.sops.secrets.example_password_hash.path;
-  #   openssh.authorizedKeys.keys = [
-  #     "ssh-ed25519 AAAA..."
-  #   ];
-  # };
-
-  # sops.defaultSopsFile = ../../../secrets/hosts/example.yaml;
-  # sops.secrets.example_password_hash.neededForUsers = true;
+  users.users.example.extraGroups = [ "networkmanager" ];
 
   system.stateVersion = "25.11";
 }

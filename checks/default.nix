@@ -12,14 +12,13 @@
 }:
 
 let
-  # The example templates leave a root filesystem and a login to whoever
-  # copies them. Stub both so the rest of each template is still evaluated.
+  # The workstation template's root filesystem comes from the generated
+  # hardware configuration on install. Stub it so the rest is evaluated.
   templatePlaceholders = {
     fileSystems."/" = {
       device = "none";
       fsType = "tmpfs";
     };
-    users.allowNoPasswordLogin = true;
   };
 
   exampleHosts = lib.mapAttrs (_: host: host.extendModules { modules = [ templatePlaceholders ]; }) {
