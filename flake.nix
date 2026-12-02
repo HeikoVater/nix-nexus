@@ -64,42 +64,38 @@
     }:
     let
       lib = nixpkgs.lib;
+      # Every host is x86_64-linux; standalone Home Manager also targets aarch64.
       system = "x86_64-linux";
-
-      forAllSystems = lib.genAttrs [
+      systems = [
         "x86_64-linux"
         "aarch64-linux"
       ];
+      forAllSystems = lib.genAttrs systems;
 
       mkPkgs =
-        allowUnfree:
+        system: allowUnfree:
         import nixpkgs {
           inherit system;
           config.allowUnfree = allowUnfree;
         };
 
-      pkgs-unstable = import nixpkgs-unstable {
-        inherit system;
-        config = {
-          allowUnfree = false;
-          allowUnfreePredicate = pkg: lib.getName pkg == "claude-code";
+      mkPkgsUnstable =
+        system:
+        import nixpkgs-unstable {
+          inherit system;
+          config = {
+            allowUnfree = false;
+            allowUnfreePredicate = pkg: lib.getName pkg == "claude-code";
+          };
         };
-      };
 
-      homeManagerExtraSpecialArgs = {
-        inherit pkgs-unstable;
-      };
+      pkgs-unstable = mkPkgsUnstable system;
 
-      homeManagerSharedModules = [
+      # Home Manager modules every user gets, on hosts and standalone: the
+      # upstream modules plus the repo's modules and policy.
+      homeManagerModules = [
         nvf.homeManagerModules.default
         stylix.homeModules.stylix
-        {
-          # `useGlobalPkgs` means Home Manager should consume the system
-          # package set directly, so Stylix must not try to inject its
-          # own nixpkgs overlays at the HM layer.
-          stylix.overlays.enable = false;
-        }
-        # The repo's Home Manager modules and policy, for every user.
         ./modules/home-manager
         ./home/common.nix
       ];
@@ -118,8 +114,15 @@
           modules = [
             home-manager.nixosModules.home-manager
             {
-              home-manager.extraSpecialArgs = homeManagerExtraSpecialArgs;
-              home-manager.sharedModules = homeManagerSharedModules;
+              home-manager.extraSpecialArgs = { inherit pkgs-unstable; };
+              home-manager.sharedModules = homeManagerModules ++ [
+                {
+                  # `useGlobalPkgs` means Home Manager should consume the system
+                  # package set directly, so Stylix must not try to inject its
+                  # own nixpkgs overlays at the HM layer.
+                  stylix.overlays.enable = false;
+                }
+              ];
             }
             impermanence.nixosModules.impermanence
             # sops-nix does nothing until a host declares secrets
@@ -134,14 +137,17 @@
           ];
         };
 
-      # Standalone Home Manager configuration for one profile, wired like the
-      # hosts' Home Manager (used by checks for the example profiles).
+      # Standalone Home Manager configuration for one profile, for machines
+      # without NixOS (homeConfigurations) and for checking the examples.
       mkHome =
-        profile:
+        {
+          system ? "x86_64-linux",
+          profile,
+        }:
         home-manager.lib.homeManagerConfiguration {
-          pkgs = mkPkgs false;
-          extraSpecialArgs = homeManagerExtraSpecialArgs;
-          modules = homeManagerSharedModules ++ [ profile ];
+          pkgs = mkPkgs system false;
+          extraSpecialArgs.pkgs-unstable = mkPkgsUnstable system;
+          modules = homeManagerModules ++ [ profile ];
         };
 
     in
@@ -164,7 +170,6 @@
           import ./checks {
             inherit
               lib
-              inputs
               self
               mkHost
               mkHome
@@ -179,6 +184,17 @@
           inherit (self.checks.${system}.pre-commit-check) shellHook;
         };
       });
+
+      # `home/switch.sh` picks <user>@<system> for the current machine.
+      homeConfigurations = lib.listToAttrs (
+        map (
+          system:
+          lib.nameValuePair "heikov@${system}" (mkHome {
+            inherit system;
+            profile = ./home/heikov/headless.nix;
+          })
+        ) systems
+      );
 
       nixosConfigurations = {
         mu = mkHost {

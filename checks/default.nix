@@ -6,7 +6,6 @@
 {
   lib,
   pkgs,
-  inputs,
   self,
   mkHost,
   mkHome,
@@ -39,21 +38,11 @@ let
   };
 
   exampleHomes = {
-    headless = mkHome ../home/example/headless.nix;
-    workstation = mkHome ../home/example/workstation.nix;
+    headless = mkHome { profile = ../home/example/headless.nix; };
+    workstation = mkHome { profile = ../home/example/workstation.nix; };
   };
 
-  # The standalone Home Manager flake, evaluated against this flake's inputs.
-  standaloneHomes =
-    ((import ../home/flake.nix).outputs {
-      inherit (inputs)
-        nixpkgs
-        nixpkgs-unstable
-        home-manager
-        stylix
-        nvf
-        ;
-    }).homeConfigurations;
+  standaloneHomes = self.homeConfigurations;
 
   # name -> derivation whose instantiation proves the configuration evaluates.
   configurations =
@@ -77,7 +66,7 @@ let
   optionSurface =
     let
       nixos = self.nixosConfigurations.mu.options;
-      home = standaloneHomes.x86_64-linux.options;
+      home = standaloneHomes."heikov@x86_64-linux".options;
       describe =
         options:
         lib.listToAttrs (
@@ -99,9 +88,7 @@ let
   # plus the option surface.
   snapshots =
     lib.mapAttrs (_: host: snapshot.host host.config) self.nixosConfigurations
-    // lib.mapAttrs' (
-      system: home: lib.nameValuePair "home-${system}" (snapshot.home home.config)
-    ) standaloneHomes
+    // lib.mapAttrs (_: home: snapshot.home home.config) standaloneHomes
     // {
       options = optionSurface;
     };

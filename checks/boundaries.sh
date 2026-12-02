@@ -32,10 +32,9 @@ rule "modules/ must not reference hosts/, home/ or secrets/ (modules stay host-a
   '' \
   modules
 
-# Allowlist: removed in refactor step 22 (home/flake.nix).
 rule "only flake.nix may use nixpkgs-unstable directly; modules use the pkgs-unstable argument" \
   'nixpkgs-unstable' \
-  'home/flake\.nix' \
+  '' \
   modules hosts home
 
 rule "hosts/ must not declare sops.secrets; the module that uses a secret declares it" \
