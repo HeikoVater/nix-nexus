@@ -8,8 +8,8 @@
 #  Per-user home directories and user-specific persistence are
 #  declared in each host's default.nix, not here.
 #
-#  Adding a new service? If it stores state under /var/lib/<name>,
-#  add it to the conditional directories block below.
+#  Modules that keep state append it to `host.impermanence.directories`
+#  inside their own `mkIf`, so enabling a service persists its state.
 # ─────────────────────────────────────────────────────────────────
 {
   config,
@@ -20,93 +20,20 @@
 
 let
   cfg = config.host.impermanence;
-  ha = config.homelab.home-assistant;
-  z2m = config.homelab.zigbee2mqtt;
-  mqtt = config.homelab.mosquitto;
-  cc = config.homelab.coolercontrol;
-  caddy = config.services.caddy.enable;
-  nixarr = config.homelab.nixarr;
-  pihole = config.homelab.pihole;
-  samba = config.homelab.samba;
-  paperless = config.homelab.paperless;
-  immich = config.homelab.immich;
-  persistedDirectories = [
-    "/var/log" # systemd journal and service logs
-    "/var/lib/nixos" # NixOS state (uid/gid map, etc.)
-    "/var/lib/systemd/coredump" # crash dumps for debugging
-    "/var/lib/systemd/timers" # persistent timer state (backup/upgrade schedules)
-    "/var/lib/sops-nix" # age decryption key — CRITICAL for secrets
-    "/etc/zfs" # ZFS cache files (avoids "device busy" on atomic updates)
-  ]
-  # ─── Service State (conditional) ──────────────────────────
-  # Only persist directories for services that are enabled.
-  ++ (lib.optionals ha.enable [
-    {
-      directory = "/var/lib/hass";
-      user = "hass";
-      group = "hass";
-      mode = "0700";
-    }
-  ])
-  ++ (lib.optionals z2m.enable [
-    {
-      directory = "/var/lib/zigbee2mqtt";
-      user = "zigbee2mqtt";
-      group = "zigbee2mqtt";
-      mode = "0700";
-    }
-  ])
-  ++ (lib.optionals mqtt.enable [
-    {
-      directory = "/var/lib/mosquitto";
-      user = "mosquitto";
-      group = "mosquitto";
-      mode = "0700";
-    }
-  ])
-  ++ (lib.optional cc.enable "/etc/coolercontrol")
-  ++ (lib.optional nixarr.enable (toString nixarr.stateDir))
-  ++ (lib.optional samba.enable "/var/lib/samba")
-  ++ (lib.optionals paperless.enable [
-    {
-      directory = paperless.dataDir;
-      user = "paperless";
-      group = "paperless";
-      mode = "0755";
-    }
-  ])
-  ++ (lib.optional immich.enable "/var/lib/immich")
-  ++ (lib.optionals immich.nsfw.enable [
-    {
-      directory = immich.nsfw.stateDir;
-      user = "immich-nsfw";
-      group = "immich-nsfw";
-      mode = "0750";
-    }
-  ])
-  ++ (lib.optionals caddy [
-    {
-      directory = "/var/lib/caddy";
-      user = "caddy";
-      group = "caddy";
-      mode = "0700";
-    }
-  ])
-  ++ (lib.optionals pihole.enable [
-    {
-      directory = "/etc/pihole";
-      user = "pihole";
-      group = "pihole";
-      mode = "0700";
-    }
-    {
-      directory = "/var/lib/pihole";
-      user = "pihole";
-      group = "pihole";
-      mode = "0700";
-    }
-  ]);
   persistedDirectoryPath = entry: if lib.isString entry then entry else entry.directory;
+  # Sorted by path, so a directory is always mounted before anything nested
+  # in it, whatever order the contributing modules are imported in.
+  persistedDirectories = lib.sort (a: b: persistedDirectoryPath a < persistedDirectoryPath b) (
+    [
+      "/var/log" # systemd journal and service logs
+      "/var/lib/nixos" # NixOS state (uid/gid map, etc.)
+      "/var/lib/systemd/coredump" # crash dumps for debugging
+      "/var/lib/systemd/timers" # persistent timer state (backup/upgrade schedules)
+      "/var/lib/sops-nix" # age decryption key — CRITICAL for secrets
+      "/etc/zfs" # ZFS cache files (avoids "device busy" on atomic updates)
+    ]
+    ++ cfg.directories
+  );
   persistedDirectoryMountUnits = lib.unique (
     map (entry: "${utils.escapeSystemdPath (persistedDirectoryPath entry)}.mount") persistedDirectories
   );
@@ -114,6 +41,25 @@ in
 {
   options.host.impermanence = {
     enable = lib.mkEnableOption "impermanent root persistence";
+
+    directories = lib.mkOption {
+      type = lib.types.listOf (lib.types.either lib.types.str (lib.types.attrsOf lib.types.str));
+      default = [ ];
+      example = [
+        "/var/lib/example"
+        {
+          directory = "/var/lib/private-example";
+          user = "example";
+          group = "example";
+          mode = "0700";
+        }
+      ];
+      description = ''
+        State directories that enabled features need across reboots, in
+        impermanence's directory format. Modules append to this; it only
+        takes effect when impermanence is enabled.
+      '';
+    };
   };
 
   config = lib.mkIf cfg.enable {

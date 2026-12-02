@@ -223,6 +223,15 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    host.impermanence.directories = [
+      {
+        directory = "/var/lib/hass";
+        user = "hass";
+        group = "hass";
+        mode = "0700";
+      }
+    ];
+
     services.home-assistant = {
       enable = true;
       configDir = "/var/lib/hass";

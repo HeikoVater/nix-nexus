@@ -12,6 +12,8 @@ in
   options.homelab.coolercontrol.enable = lib.mkEnableOption "CoolerControl fan management";
 
   config = lib.mkIf cfg.enable {
+    host.impermanence.directories = [ "/etc/coolercontrol" ];
+
     programs.coolercontrol.enable = true;
 
     # lm_sensors CLI for debugging fan/temp readings via `sensors`

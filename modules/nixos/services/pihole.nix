@@ -26,6 +26,19 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    host.impermanence.directories =
+      map
+        (directory: {
+          inherit directory;
+          user = "pihole";
+          group = "pihole";
+          mode = "0700";
+        })
+        [
+          "/etc/pihole"
+          "/var/lib/pihole"
+        ];
+
     sops.secrets.pihole_web_password_hash.restartUnits = [ "pihole-ftl.service" ];
 
     assertions = [

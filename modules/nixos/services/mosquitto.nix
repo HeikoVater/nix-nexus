@@ -13,6 +13,15 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    host.impermanence.directories = [
+      {
+        directory = "/var/lib/mosquitto";
+        user = "mosquitto";
+        group = "mosquitto";
+        mode = "0700";
+      }
+    ];
+
     # Read by the broker; Home Assistant and Zigbee2MQTT read their own.
     sops.secrets = {
       mqtt_password_homeassistant.owner = "mosquitto";

@@ -118,6 +118,15 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    host.impermanence.directories = [
+      {
+        directory = "/var/lib/zigbee2mqtt";
+        user = "zigbee2mqtt";
+        group = "zigbee2mqtt";
+        mode = "0700";
+      }
+    ];
+
     sops.secrets = {
       mqtt_password_zigbee2mqtt.restartUnits = [ "zigbee2mqtt.service" ];
     }

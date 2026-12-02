@@ -75,6 +75,15 @@ in
       chmodBin = lib.getExe' pkgs.coreutils "chmod";
     in
     {
+      host.impermanence.directories = [
+        {
+          directory = cfg.dataDir;
+          user = "paperless";
+          group = "paperless";
+          mode = "0755";
+        }
+      ];
+
       assertions = [
         {
           assertion = !cfg.sambaShare.enable || config.homelab.samba.enable;

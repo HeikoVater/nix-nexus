@@ -83,6 +83,7 @@
   "homelab.zigbee2mqtt.settings" = "attribute set";
   "host.auto-upgrade.enable" = "boolean";
   "host.auto-upgrade.flake" = "string";
+  "host.impermanence.directories" = "list of (string or attribute set of string)";
   "host.impermanence.enable" = "boolean";
   "host.nh.enable" = "boolean";
   "host.secrets.ageKeyFile" = "string";

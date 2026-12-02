@@ -182,6 +182,8 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    host.impermanence.directories = [ (toString cfg.stateDir) ];
+
     sops.secrets.airvpn_wg_conf = { };
 
     assertions = [

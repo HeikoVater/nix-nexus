@@ -410,6 +410,8 @@ in
     }
 
     (lib.mkIf cfg.enable {
+      host.impermanence.directories = [ "/var/lib/immich" ];
+
       services.immich = {
         enable = true;
         host = "127.0.0.1";
@@ -468,6 +470,15 @@ in
     })
 
     (lib.mkIf (cfg.enable && nsfw.enable && config.host.secrets.enable) {
+      host.impermanence.directories = [
+        {
+          directory = nsfw.stateDir;
+          user = "immich-nsfw";
+          group = "immich-nsfw";
+          mode = "0750";
+        }
+      ];
+
       sops.secrets = lib.genAttrs nsfwSecretNames (_: {
         owner = "immich-nsfw";
         restartUnits = nsfwRestartUnits;

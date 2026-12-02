@@ -9,6 +9,15 @@ let
 in
 {
   config = lib.mkIf hasVirtualHosts {
+    host.impermanence.directories = [
+      {
+        directory = "/var/lib/caddy";
+        user = "caddy";
+        group = "caddy";
+        mode = "0700";
+      }
+    ];
+
     # ─── Caddy Reverse Proxy ──────────────────────────────────────
     # Browser-facing service modules always register their own
     # virtualHosts here and bind locally. This file only enables the
